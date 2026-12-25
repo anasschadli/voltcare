@@ -64,8 +64,11 @@ def generate_dataset(
 
     start = pd.Timestamp("2026-10-12 00:00:00")
     steps_per_day = 24 * 60 // interval_min
-    n_steps = days * steps_per_day
+    n_steps_model = days * steps_per_day
     horizon_steps = max(1, 24 * 60 // interval_min)
+    # Simulate one extra horizon day so the final day of the modelling window
+    # has complete forward-looking labels (no censoring at the end).
+    n_steps = n_steps_model + horizon_steps
     dt_days = interval_min / (24.0 * 60.0)
     timestamps = pd.date_range(start, periods=n_steps, freq=f"{interval_min}min")
     hours = timestamps.hour.to_numpy() + timestamps.minute.to_numpy() / 60.0
@@ -224,6 +227,9 @@ def generate_dataset(
         )
     )
     df = df.drop(columns=["_fault_start"])
+    # Drop the extra label-horizon day from the output dataset.
+    model_end = start + pd.Timedelta(days=days)
+    df = df[df["timestamp"] < model_end]
     df = df.sort_values(["timestamp", "borne_id"]).reset_index(drop=True)
     return df
 

@@ -31,7 +31,9 @@ heat (`temperature_c`), voltage sag (`voltage_v`) and time since maintenance
 `error_code`) precede fault transitions; a fault sets `Hors service` for a
 2–6h repair window and resets maintenance state. The target
 `failure_next_24h` is **forward-looking**: 1 when a new fault starts in the
-next 24h (strictly future steps).
+next 24h (strictly future steps). The simulation runs one extra horizon day
+internally so the final day of output rows has complete labels (no
+end-of-series censoring), then drops that extra day.
 
 ## Generate data
 
@@ -166,8 +168,9 @@ uv run voltcare-calibrate
 #    reports/calibration/report.md, metrics.json, calibration_threshold.png
 ```
 
-Fits out-of-fold scores with `TimeSeriesSplit` inside the fit split, compares
-uncalibrated vs sigmoid (Platt) vs isotonic calibration on validation Brier
-score, then tunes the decision threshold for F1 on validation. The locked test
-split is evaluated once with the chosen calibrator and threshold. The saved
-bundle includes preprocessor, model, calibrator and threshold.
+Keeps the CDC fixed ticket threshold (0.70). Fits out-of-fold scores with
+`TimeSeriesSplit` inside the fit split, compares uncalibrated vs sigmoid
+(Platt) vs isotonic calibration on validation F1 at that fixed threshold,
+refits the preprocessor and model on all non-test data (fit + validation),
+and evaluates the locked test split once. The saved bundle includes
+preprocessor, model, optional calibrator and the fixed threshold.
