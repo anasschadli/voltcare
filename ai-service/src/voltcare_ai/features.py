@@ -68,6 +68,9 @@ BASE_NUMERIC_COLS = [
     "temp_roll24_max",
     "error_roll24_count",
     "power_roll24_mean",
+    "days_since_maintenance",
+    "usage_cycles_total",
+    "error_streak",
 ]
 GENERATED_NUMERIC_COLS = [
     "age_years",
@@ -76,6 +79,8 @@ GENERATED_NUMERIC_COLS = [
     "voltage_drop_ratio",
     "error_rate_24h",
     "energy_kwh_per_hour",
+    "degradation_proxy",
+    "usage_intensity",
 ]
 GENERATED_COLS = GENERATED_NUMERIC_COLS + ["is_peak_hour"]
 NUMERIC_COLS = BASE_NUMERIC_COLS + GENERATED_NUMERIC_COLS
@@ -102,6 +107,13 @@ class FeatureGenerator(BaseEstimator, TransformerMixin):
             duration_hours > 0, df["energy_delta_kwh"] / duration_hours, 0.0
         )
         df["is_peak_hour"] = hour.isin([7, 8, 9, 17, 18, 19, 20]).astype(int)
+        # Composite degradation signal from observable voltage sag, heat and error sequence.
+        df["degradation_proxy"] = (
+            df["voltage_drop_ratio"]
+            + (df["temperature_c"] - 30.0).clip(lower=0.0) / 50.0
+            + df["error_streak"] * 0.05
+        )
+        df["usage_intensity"] = df["usage_cycles_total"] / (df["install_age_days"] + 1.0)
         return df
 
     def get_feature_names_out(self, input_features=None):

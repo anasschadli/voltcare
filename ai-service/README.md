@@ -24,6 +24,15 @@ The CDC already lists the mitigation for the absence of real fault data:
 *"Pas de données réelles de pannes → Jeu de données généré par le simulateur"*.
 So `simulator.py` produces a labelled dataset shaped like real OCPP telemetry.
 
+Faults are temporally simulated rather than sampled independently per row:
+each borne accumulates hidden degradation from usage load (`usage_cycles_total`),
+heat (`temperature_c`), voltage sag (`voltage_v`) and time since maintenance
+(`days_since_maintenance`); warning error sequences (`error_streak`,
+`error_code`) precede fault transitions; a fault sets `Hors service` for a
+2–6h repair window and resets maintenance state. The target
+`failure_next_24h` is **forward-looking**: 1 when a new fault starts in the
+next 24h (strictly future steps).
+
 ## Generate data
 
 ```bash
@@ -32,9 +41,9 @@ uv run voltcare-simulate --bornes 20 --days 21 --interval-min 15
 ```
 
 Output columns: timestamp, station/borne ids, rated power, install age,
-status, session duration, energy register, power, voltage, current,
-temperature, SoC, error code, `risk_score` (0–100), and the target
-`failure_next_24h` (0/1).
+`days_since_maintenance`, `usage_cycles_total`, status, session duration,
+energy register, power, voltage, current, temperature, SoC, `error_streak`,
+error code, and the forward-looking target `failure_next_24h` (0/1).
 
 ## Clean and featurize data
 
@@ -46,13 +55,13 @@ uv run voltcare-preprocess
 Steps:
 - parse timestamps, enforce numeric types, drop missing values/duplicates
 - validate allowed statuses, error codes, and physical ranges
-- drop rows where fault status and error code disagree
+- drop faulted rows missing an error code; non-faulted warning error codes are allowed
 - sort per borne by time
 - add cyclical hour features, status/fault flags, error-code one-hots,
   `load_ratio`, `temp_excess`, `voltage_drop`, per-interval `energy_delta_kwh`,
   and rolling 24h temperature/error/power context
-- drop `risk_score` (leakage: derived from the same latent signals as the label),
-  raw `error_code` (one-hot encoded), and cumulative `energy_register_kwh`
+- drop raw `error_code` (one-hot encoded) and cumulative `energy_register_kwh`
+  (replaced by per-interval delta)
 
 ## Exploratory data analysis
 
@@ -78,7 +87,7 @@ validation, no shuffling). Every learned transform is fit on the **fit split
 only**, then applied blind to validation and test.
 1. **Feature generation** — `age_years`, `temp_roll_delta`,
    `temp_load_interaction`, `voltage_drop_ratio`, `error_rate_24h`,
-   `energy_kwh_per_hour`, `is_peak_hour`
+   `energy_kwh_per_hour`, `is_peak_hour`, `degradation_proxy`, `usage_intensity`
 2. **Feature encoding** — `OneHotEncoder` for `status` and `station_id`
 3. **Discretization** — `KBinsDiscretizer` (quantile, 5 bins, ordinal) for
    `temperature_c`, `voltage_v`, `install_age_days`
@@ -129,8 +138,8 @@ uv run voltcare-tune
 #    cv_comparison.png and data/processed/best_params.json
 ```
 
-Tunes the top candidates (Logistic Regression, Ridge, Extra Trees, Random
-Forest, CatBoost) with `GridSearchCV` + expanding-window `TimeSeriesSplit`
+Tunes the top candidates (LightGBM, CatBoost, XGBoost, HistGradientBoosting,
+Extra Trees) with `GridSearchCV` + expanding-window `TimeSeriesSplit`
 inside the fit split only. Selection uses mean CV PR-AUC; the validation split
 is reported as a final check and the test split remains locked. The chosen
 model and parameters are saved to `data/processed/best_params.json` for final

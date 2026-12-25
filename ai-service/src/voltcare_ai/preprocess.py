@@ -26,6 +26,9 @@ RANGE_RULES: dict[str, tuple[float, float]] = {
     "session_duration_min": (0.0, 24 * 60.0),
     "rated_power_kw": (0.0, 50.0),
     "install_age_days": (0.0, 20 * 365.0),
+    "days_since_maintenance": (0.0, 20 * 365.0),
+    "usage_cycles_total": (0.0, 100_000.0),
+    "error_streak": (0.0, 1_000.0),
 }
 
 NUMERIC_COLS = list(RANGE_RULES)
@@ -82,12 +85,13 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     def is_faulted(s: str) -> int:
         return int(s == "Hors service")
 
-    # A faulted station must report an error code, and vice versa.
+    # Faulted stations must report an error code; non-faulted stations may
+    # report warning error codes before a failure.
     consistent = df.apply(
-        lambda r: (is_faulted(r["status"]) == 1) == (r["error_code"] != "NONE"),
+        lambda r: (not is_faulted(r["status"])) or (r["error_code"] != "NONE"),
         axis=1,
     )
-    report["dropped_inconsistent_fault_flag"] = int((~consistent).sum())
+    report["dropped_faulted_without_error"] = int((~consistent).sum())
     df = df[consistent]
 
     df["failure_next_24h"] = df["failure_next_24h"].astype(int)

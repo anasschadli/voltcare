@@ -4,8 +4,8 @@ Tuning runs strictly inside the fit split using expanding-window
 TimeSeriesSplit; the chronological validation split is only used as a final
 check of the tuned models, and the test split stays locked for final training.
 
-Candidates are the top models from the validation benchmark:
-Logistic Regression, Ridge, Extra Trees, Random Forest and CatBoost.
+Candidates are the top tree/boosting models from the validation benchmark:
+LightGBM, CatBoost, XGBoost, HistGradientBoosting and Extra Trees.
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 from scipy.special import expit
-from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
-from sklearn.linear_model import LogisticRegression, RidgeClassifier
+from lightgbm import LGBMClassifier
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -34,43 +34,28 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from xgboost import XGBClassifier
 
 META_COLS = ["timestamp", "station_id", "borne_id", "failure_next_24h"]
 TARGET = "failure_next_24h"
 
 
-def candidate_space() -> dict[str, tuple[object, dict[str, list]]]:
+def candidate_space(scale_pos_weight: float) -> dict[str, tuple[object, dict[str, list]]]:
     return {
-        "Logistic Regression (L2)": (
-            LogisticRegression(max_iter=2000, class_weight="balanced", random_state=42),
-            {"alpha": [0.01, 0.1, 1.0, 10.0, 100.0]},
-        ),
-        "Ridge Classifier": (
-            RidgeClassifier(class_weight="balanced", random_state=42),
-            {"alpha": [0.01, 0.1, 1.0, 10.0, 100.0]},
-        ),
-        "Extra Trees": (
-            ExtraTreesClassifier(
-                class_weight="balanced_subsample",
+        "LightGBM": (
+            LGBMClassifier(
+                subsample=0.8,
+                colsample_bytree=0.8,
+                class_weight="balanced",
                 random_state=42,
                 n_jobs=-1,
+                verbose=-1,
             ),
             {
                 "n_estimators": [300, 600],
-                "min_samples_leaf": [1, 5, 10],
-                "max_features": ["sqrt", None],
-            },
-        ),
-        "Random Forest": (
-            RandomForestClassifier(
-                class_weight="balanced_subsample",
-                random_state=42,
-                n_jobs=-1,
-            ),
-            {
-                "n_estimators": [300, 600],
-                "min_samples_leaf": [1, 5, 10],
-                "max_features": ["sqrt", None],
+                "learning_rate": [0.03, 0.08],
+                "num_leaves": [15, 31],
+                "min_child_samples": [20, 50],
             },
         ),
         "CatBoost": (
@@ -87,6 +72,49 @@ def candidate_space() -> dict[str, tuple[object, dict[str, list]]]:
                 "depth": [4, 6],
                 "learning_rate": [0.03, 0.05],
                 "l2_leaf_reg": [3.0, 10.0],
+            },
+        ),
+        "XGBoost": (
+            XGBClassifier(
+                scale_pos_weight=scale_pos_weight,
+                eval_metric="aucpr",
+                tree_method="hist",
+                subsample=0.8,
+                colsample_bytree=0.8,
+                random_state=42,
+                n_jobs=-1,
+            ),
+            {
+                "n_estimators": [300, 600],
+                "max_depth": [3, 6],
+                "learning_rate": [0.03, 0.08],
+                "min_child_weight": [1, 5],
+            },
+        ),
+        "HistGradientBoosting": (
+            HistGradientBoostingClassifier(
+                l2_regularization=1.0,
+                class_weight="balanced",
+                early_stopping=False,
+                random_state=42,
+            ),
+            {
+                "max_iter": [300, 600],
+                "learning_rate": [0.03, 0.08],
+                "max_leaf_nodes": [15, 31],
+                "min_samples_leaf": [20, 50],
+            },
+        ),
+        "Extra Trees": (
+            ExtraTreesClassifier(
+                class_weight="balanced_subsample",
+                random_state=42,
+                n_jobs=-1,
+            ),
+            {
+                "n_estimators": [300, 600],
+                "min_samples_leaf": [1, 5, 10],
+                "max_features": ["sqrt", None],
             },
         ),
     }
@@ -129,8 +157,9 @@ def main() -> None:
     print(f"TimeSeriesSplit folds: {args.n_splits} (expanding window inside fit split)")
 
     cv = TimeSeriesSplit(n_splits=args.n_splits)
+    scale_pos_weight = float((y_fit == 0).sum()) / float((y_fit == 1).sum())
     results: list[dict] = []
-    for name, (estimator, grid) in candidate_space().items():
+    for name, (estimator, grid) in candidate_space(scale_pos_weight).items():
         n_combos = int(np.prod([len(v) for v in grid.values()]))
         print(f"\nTuning {name}: {n_combos} configs × {args.n_splits} folds")
         search = GridSearchCV(
