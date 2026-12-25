@@ -23,6 +23,7 @@ voltcare-ai = "voltcare_ai:main"
 voltcare-simulate = "voltcare_ai.simulator:main"
 voltcare-preprocess = "voltcare_ai.preprocess:main"
 voltcare-eda = "voltcare_ai.eda:main"
+voltcare-features = "voltcare_ai.features:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

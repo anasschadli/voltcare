@@ -64,3 +64,24 @@ uv run voltcare-eda
 Generates 8 diagrams: class imbalance, failure rate by status, error code,
 temperature bins and hour of day, temperature distribution by outcome,
 correlation heatmap, and daily failure-rate/temperature trend.
+
+## Feature engineering pipeline
+
+```bash
+uv run voltcare-features
+# -> data/processed/train_features.csv, test_features.csv,
+#    feature_pipeline_report.json, models/preprocessor.joblib
+```
+
+scikit-learn pipeline steps (fit on chronological train split, 80/20):
+1. **Feature generation** — `age_years`, `temp_roll_delta`,
+   `temp_load_interaction`, `voltage_drop_ratio`, `error_rate_24h`,
+   `energy_kwh_per_hour`, `is_peak_hour`
+2. **Feature encoding** — `OneHotEncoder` for `status` and `station_id`
+3. **Discretization** — `KBinsDiscretizer` (quantile, 5 bins, ordinal) for
+   `temperature_c`, `voltage_v`, `install_age_days`
+4. **Feature transformation** — per-column skewness on train: near-symmetric
+   columns kept under the linear assumption (`|skew| <= 1`), skewed columns
+   reshaped with Yeo-Johnson (`PowerTransformer`)
+5. **Feature scaling** — `StandardScaler` on numeric columns
+6. Binary/flag columns pass through unchanged; feature selection comes later.
