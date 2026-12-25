@@ -84,4 +84,24 @@ scikit-learn pipeline steps (fit on chronological train split, 80/20):
    columns kept under the linear assumption (`|skew| <= 1`), skewed columns
    reshaped with Yeo-Johnson (`PowerTransformer`)
 5. **Feature scaling** — `StandardScaler` on numeric columns
-6. Binary/flag columns pass through unchanged; feature selection comes later.
+6. Binary/flag columns pass through unchanged.
+
+## Feature selection
+
+```bash
+uv run voltcare-select
+# -> data/processed/train_selected.csv, test_selected.csv,
+#    selected_features.json, feature_selection_report.json
+```
+
+Hybrid selection fit on the training split only (test transformed, never read
+for selection):
+1. **Filter** — drop constant features (`VarianceThreshold`)
+2. **Embedded** — Random Forest impurity importance on a chronological fit split
+3. **Feature shuffling** — permutation importance (average precision, 8 repeats)
+   on an internal chronological validation slice
+4. **Redundancy filter** — greedy drop of features correlated `|r| >= 0.95`
+   with a higher-ranked kept feature
+5. Keep top features until they cover 95% of positive permutation importance
+   (clamped between 8 and 30 features), and report validation PR-AUC/ROC-AUC
+   before vs after selection.
