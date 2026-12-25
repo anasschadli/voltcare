@@ -1,0 +1,26 @@
+[project]
+name = "voltcare-ai"
+version = "0.1.0"
+description = "VoltCare AI/ML service: fault-risk prediction API and data tools"
+readme = "README.md"
+authors = [
+    { name = "anasschadli", email = "anasschadli.me@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168.4",
+    "joblib>=1.6.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pydantic>=2.14.4",
+    "scikit-learn>=1.10.0",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+voltcare-ai = "voltcare_ai:main"
+voltcare-simulate = "voltcare_ai.simulator:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
