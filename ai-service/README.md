@@ -62,6 +62,11 @@ Steps:
 - add cyclical hour features, status/fault flags, error-code one-hots,
   `load_ratio`, `temp_excess`, `voltage_drop`, per-interval `energy_delta_kwh`,
   and rolling 24h temperature/error/power context
+- add per-borne causal temporal features: lags/deltas and trailing rolling
+  stats (1h/6h/24h windows) of `voltage_v`, `temperature_c`, `error_streak`
+  and `days_since_maintenance`, plus `hours_since_last_fault`,
+  `hours_since_last_error`, `hours_since_last_warning`,
+  `fault_roll24_count` and `error_roll6_count`
 - drop raw `error_code` (one-hot encoded) and cumulative `energy_register_kwh`
   (replaced by per-interval delta)
 
@@ -107,17 +112,17 @@ uv run voltcare-select
 #    selected_features.json, feature_selection_report.json
 ```
 
-Hybrid selection nested inside the fit split (outer validation is untouched
-during selection; test is never evaluated here):
-1. **Filter** — drop constant features (`VarianceThreshold`) on the inner fit slice
-2. **Embedded** — Random Forest impurity importance on the inner fit slice
-3. **Feature shuffling** — permutation importance (average precision, 8 repeats)
-   on an inner chronological selection slice
-4. **Redundancy filter** — greedy drop of features correlated `|r| >= 0.95`
-   (correlation computed on inner fit) with a higher-ranked kept feature
-5. Keep top features until they cover 95% of positive permutation importance
-   (clamped between 8 and 30 features); report outer validation PR-AUC/ROC-AUC
-   before vs after selection for models fit on the full fit split.
+LightGBM-based selection (selector fit on fit only; test is never evaluated here):
+1. **Filter** — drop constant features (`VarianceThreshold`) on the fit split
+2. **Feature shuffling** — fit LightGBM on fit, compute permutation importance
+   (average precision, 5 repeats) on the chronological validation split
+3. **Redundancy filter** — greedy drop of features correlated `|r| >= 0.95`
+   (correlation computed on fit) with a higher-ranked kept feature
+4. **Subset size** — evaluate top-k subsets from 5 to 30 features and pick the
+   k maximizing validation PR-AUC (tie-break ROC-AUC, smaller k).
+
+Because validation chooses the subset, its selection score is optimistic; the
+locked test split remains the unbiased final estimate.
 
 ## Model selection
 
@@ -142,10 +147,10 @@ uv run voltcare-tune
 
 Tunes the top candidates (LightGBM, CatBoost, XGBoost, HistGradientBoosting,
 Extra Trees) with `GridSearchCV` + expanding-window `TimeSeriesSplit`
-inside the fit split only. Selection uses mean CV PR-AUC; the validation split
-is reported as a final check and the test split remains locked. The chosen
-model and parameters are saved to `data/processed/best_params.json` for final
-training.
+inside the fit split. Tuned models are compared on the chronological
+validation split and the best model by validation PR-AUC is selected; the test
+split remains locked. The chosen model and parameters are saved to
+`data/processed/best_params.json` for final training.
 
 ## Final model training
 

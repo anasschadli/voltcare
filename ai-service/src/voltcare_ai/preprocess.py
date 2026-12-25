@@ -100,9 +100,76 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return df, report
 
 
+EVENT_NEVER_HOURS = 999.0
+TEMPORAL_COLS = [
+    "voltage_lag1",
+    "voltage_lag4",
+    "voltage_lag24",
+    "voltage_lag96",
+    "voltage_delta1",
+    "voltage_delta4",
+    "voltage_delta24",
+    "voltage_delta96",
+    "voltage_roll6_mean",
+    "voltage_roll6_min",
+    "voltage_roll6_std",
+    "voltage_roll24_mean",
+    "voltage_roll24_min",
+    "voltage_roll24_std",
+    "temp_lag1",
+    "temp_lag4",
+    "temp_lag24",
+    "temp_lag96",
+    "temp_delta1",
+    "temp_delta4",
+    "temp_delta24",
+    "temp_delta96",
+    "temp_roll6_mean",
+    "temp_roll6_std",
+    "temp_roll24_std",
+    "error_streak_lag1",
+    "error_streak_lag4",
+    "error_streak_lag24",
+    "error_streak_delta1",
+    "error_streak_delta4",
+    "error_streak_delta24",
+    "error_streak_roll6_max",
+    "error_streak_roll6_mean",
+    "error_streak_roll24_max",
+    "error_streak_roll24_mean",
+    "days_since_maintenance_lag1",
+    "days_since_maintenance_lag24",
+    "days_since_maintenance_delta1",
+    "days_since_maintenance_delta24",
+    "error_roll6_count",
+    "fault_roll24_count",
+    "hours_since_last_fault",
+    "hours_since_last_error",
+    "hours_since_last_warning",
+]
+
+
+def _rolling_by_borne(df: pd.DataFrame, col: str, window: str, how: str) -> np.ndarray:
+    """Trailing time-based rolling statistic per borne (causal, no future data)."""
+    values = np.empty(len(df), dtype=float)
+    for _, group in df.groupby("borne_id", sort=False):
+        series = group.set_index("timestamp")[col]
+        stat = series.rolling(window, min_periods=1).agg(how)
+        values[group.index.to_numpy()] = stat.to_numpy()
+    return values
+
+
+def _hours_since_last_event(df: pd.DataFrame, event_mask: pd.Series) -> pd.Series:
+    """Hours since the most recent event per borne (current row included)."""
+    event_time = df["timestamp"].where(event_mask)
+    last_time = event_time.groupby(df["borne_id"], sort=False).ffill()
+    hours = (df["timestamp"] - last_time).dt.total_seconds() / 3600.0
+    return hours.fillna(EVENT_NEVER_HOURS).clip(lower=0.0)
+
+
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    df = df.sort_values(["borne_id", "timestamp"])
+    df = df.sort_values(["borne_id", "timestamp"]).reset_index(drop=True)
 
     # Time features (cyclical so 23:45 and 00:00 stay close).
     hour = df["timestamp"].dt.hour + df["timestamp"].dt.minute / 60.0
@@ -134,11 +201,47 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
         ("power_kw", "mean", "power_roll24_mean"),
     ]
     for col, how, name in rolling_specs:
-        values = np.empty(len(df), dtype=float)
-        for idx in grouped.groups.values():
-            series = df.loc[idx, ["timestamp", col]].set_index("timestamp")[col]
-            values[idx] = series.rolling("24h", min_periods=1).agg(how).to_numpy()
-        df[name] = values
+        df[name] = _rolling_by_borne(df, col, "24h", how)
+
+    # Temporal per-borne features: lags, deltas and trailing rolling stats of
+    # physical/error/maintenance signals, plus time since last fault/error.
+    # All are causal (they only use the current row and past observations).
+    lag_groups = [
+        ("voltage_v", "voltage", (1, 4, 24, 96)),
+        ("temperature_c", "temp", (1, 4, 24, 96)),
+        ("error_streak", "error_streak", (1, 4, 24)),
+        ("days_since_maintenance", "days_since_maintenance", (1, 24)),
+    ]
+    for src, short, lags in lag_groups:
+        for lag in lags:
+            df[f"{short}_lag{lag}"] = grouped[src].shift(lag)
+        for lag in lags:
+            df[f"{short}_delta{lag}"] = df[src] - df[f"{short}_lag{lag}"]
+
+    rolling_groups = [
+        ("voltage_v", "voltage_roll6_mean", "6h", "mean"),
+        ("voltage_v", "voltage_roll6_min", "6h", "min"),
+        ("voltage_v", "voltage_roll6_std", "6h", "std"),
+        ("voltage_v", "voltage_roll24_mean", "24h", "mean"),
+        ("voltage_v", "voltage_roll24_min", "24h", "min"),
+        ("voltage_v", "voltage_roll24_std", "24h", "std"),
+        ("temperature_c", "temp_roll6_mean", "6h", "mean"),
+        ("temperature_c", "temp_roll6_std", "6h", "std"),
+        ("temperature_c", "temp_roll24_std", "24h", "std"),
+        ("error_streak", "error_streak_roll6_max", "6h", "max"),
+        ("error_streak", "error_streak_roll6_mean", "6h", "mean"),
+        ("error_streak", "error_streak_roll24_max", "24h", "max"),
+        ("error_streak", "error_streak_roll24_mean", "24h", "mean"),
+        ("has_error", "error_roll6_count", "6h", "sum"),
+        ("is_faulted", "fault_roll24_count", "24h", "sum"),
+    ]
+    for src, name, window, how in rolling_groups:
+        df[name] = _rolling_by_borne(df, src, window, how)
+
+    df["hours_since_last_fault"] = _hours_since_last_event(df, df["is_faulted"] == 1)
+    df["hours_since_last_error"] = _hours_since_last_event(df, df["has_error"] == 1)
+    warning_mask = (df["has_error"] == 1) & (df["is_faulted"] == 0)
+    df["hours_since_last_warning"] = _hours_since_last_event(df, warning_mask)
 
     # Drop synthetic leak/identifier columns: risk_score is derived from the
     # same latent signals that produce the label, and raw error_code is encoded.

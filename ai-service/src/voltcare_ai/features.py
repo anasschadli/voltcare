@@ -35,6 +35,8 @@ from sklearn.preprocessing import (
     StandardScaler,
 )
 
+from voltcare_ai.preprocess import TEMPORAL_COLS
+
 CATEGORICAL_COLS = ["status", "station_id"]
 DISCRETIZE_COLS = ["temperature_c", "voltage_v", "install_age_days"]
 BINARY_COLS = [
@@ -71,6 +73,7 @@ BASE_NUMERIC_COLS = [
     "days_since_maintenance",
     "usage_cycles_total",
     "error_streak",
+    *TEMPORAL_COLS,
 ]
 GENERATED_NUMERIC_COLS = [
     "age_years",

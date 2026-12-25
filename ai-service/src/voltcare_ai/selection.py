@@ -1,19 +1,21 @@
-"""Feature selection for VoltCare fault-risk model.
+"""Feature selection for the VoltCare fault-risk model.
 
-Hybrid approach suited to a tabular, imbalanced classification problem:
-1. Filter: drop constant features (fit on inner training slice).
-2. Embedded: Random Forest impurity importance on an inner chronological train
-   slice carved from the fit split.
-3. Feature shuffling: permutation importance on an inner chronological
-   selection slice (average precision, appropriate for the 6.7% positive rate).
-4. Redundancy filter: correlation computed on the inner train slice only;
-   greedily drop features correlated >= threshold with an already-kept
-   higher-ranked feature, then keep top features until they cover the
-   configured share of positive permutation importance.
+Selection is tailored to the strongest model family (LightGBM):
 
-The outer validation split is untouched during selection and used only to
-compare all features vs selected features. The test split is never used for
-selection or evaluation here — it is only column-subsetted for later stages.
+1. Filter: drop constant features on the fit split.
+2. Feature shuffling: fit LightGBM on the fit split and compute permutation
+   importance (average precision) on the chronological validation split.
+   The selector model never sees validation during fitting.
+3. Redundancy filter: correlation computed on the fit split only; greedily
+   drop features correlated >= threshold with a higher-ranked kept feature.
+4. Subset size: refit LightGBM on the fit split for increasing top-k subsets
+   and pick the k that maximizes validation average precision (tie-break
+   ROC-AUC, then smaller k).
+
+The test split is never read for selection or evaluation here; it is only
+column-subsetted for later stages and remains locked for final evaluation.
+Validation scores below are selection scores (optimistic); the locked test
+split is the unbiased final estimate.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from lightgbm import LGBMClassifier
 from sklearn.feature_selection import VarianceThreshold
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import average_precision_score, roc_auc_score
@@ -41,13 +43,18 @@ def _scores(model, X: pd.DataFrame, y: pd.Series) -> dict[str, float]:
     }
 
 
-def _fit_model(X: pd.DataFrame, y: pd.Series) -> RandomForestClassifier:
-    model = RandomForestClassifier(
-        n_estimators=300,
-        min_samples_leaf=5,
-        class_weight="balanced_subsample",
+def _fit_selector(X: pd.DataFrame, y: pd.Series, n_estimators: int = 300) -> LGBMClassifier:
+    model = LGBMClassifier(
+        n_estimators=n_estimators,
+        learning_rate=0.05,
+        num_leaves=31,
+        min_child_samples=20,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        class_weight="balanced",
         random_state=42,
         n_jobs=-1,
+        verbose=-1,
     )
     model.fit(X, y)
     return model
@@ -59,47 +66,34 @@ def main() -> None:
     parser.add_argument("--val", dest="val_path", type=Path, default=Path("data/processed/val_features.csv"))
     parser.add_argument("--test", dest="test_path", type=Path, default=Path("data/processed/test_features.csv"))
     parser.add_argument("--out-dir", type=Path, default=Path("data/processed"))
-    parser.add_argument("--inner-val-fraction", type=float, default=0.15)
     parser.add_argument("--corr-threshold", type=float, default=0.95)
-    parser.add_argument("--coverage", type=float, default=0.95)
-    parser.add_argument("--min-features", type=int, default=8)
+    parser.add_argument("--min-features", type=int, default=5)
     parser.add_argument("--max-features", type=int, default=30)
-    parser.add_argument("--n-repeats", type=int, default=8)
+    parser.add_argument("--n-repeats", type=int, default=5)
     args = parser.parse_args()
 
-    fit_df = pd.read_csv(args.fit_path, parse_dates=["timestamp"])
-    val_df = pd.read_csv(args.val_path, parse_dates=["timestamp"])
+    fit_df = pd.read_csv(args.fit_path, parse_dates=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
+    val_df = pd.read_csv(args.val_path, parse_dates=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
     test_df = pd.read_csv(args.test_path, parse_dates=["timestamp"])
     feature_cols = [c for c in fit_df.columns if c not in META_COLS]
     print(f"Input features: {len(feature_cols)}")
 
-    # Inner chronological split inside fit: selection logic never sees outer val/test.
-    timestamps = np.sort(fit_df["timestamp"].unique())
-    inner_start_pos = max(1, int(len(timestamps) * (1 - args.inner_val_fraction)))
-    inner_start = timestamps[inner_start_pos]
-    inner_fit_mask = fit_df["timestamp"] < inner_start
-    inner_sel_mask = fit_df["timestamp"] >= inner_start
-    X_inner_fit = fit_df.loc[inner_fit_mask, feature_cols]
-    y_inner_fit = fit_df.loc[inner_fit_mask, TARGET]
-    X_inner_sel = fit_df.loc[inner_sel_mask, feature_cols]
-    y_inner_sel = fit_df.loc[inner_sel_mask, TARGET]
-    print(f"Inner fit rows: {len(X_inner_fit):,} · inner selection rows: {len(X_inner_sel):,}")
+    y_fit = fit_df[TARGET]
+    y_val = val_df[TARGET]
 
-    # 1) Filter: drop constant features, determined on inner fit only.
+    # 1) Filter: drop constant features on the fit split only.
     vt = VarianceThreshold()
-    vt.fit(X_inner_fit)
+    vt.fit(fit_df[feature_cols])
     kept = [c for c, keep in zip(feature_cols, vt.get_support()) if keep]
     dropped_constant = sorted(set(feature_cols) - set(kept))
 
-    # 2) Embedded: Random Forest impurity importance on inner fit.
-    rf_inner = _fit_model(X_inner_fit[kept], y_inner_fit)
-    impurity = pd.Series(rf_inner.feature_importances_, index=kept)
-
-    # 3) Feature shuffling: permutation importance on inner selection slice.
+    # 2) Feature shuffling: selector fitted on fit, permutation importance on val.
+    selector = _fit_selector(fit_df[kept], y_fit, n_estimators=400)
+    gain = pd.Series(selector.feature_importances_, index=kept)
     perm = permutation_importance(
-        rf_inner,
-        X_inner_sel[kept],
-        y_inner_sel,
+        selector,
+        val_df[kept],
+        y_val,
         scoring="average_precision",
         n_repeats=args.n_repeats,
         random_state=42,
@@ -107,20 +101,15 @@ def main() -> None:
     )
     perm_mean = pd.Series(perm.importances_mean, index=kept)
     perm_std = pd.Series(perm.importances_std, index=kept)
+    ranking_all = pd.DataFrame(
+        {"gain": gain, "perm_mean": perm_mean, "perm_std": perm_std}
+    ).sort_values(["perm_mean", "gain"], ascending=False)
 
-    ranking = pd.DataFrame(
-        {
-            "impurity": impurity,
-            "perm_mean": perm_mean,
-            "perm_std": perm_std,
-        }
-    ).sort_values(["perm_mean", "impurity"], ascending=False)
-
-    # 4) Redundancy filter: correlation on inner fit only.
-    corr = X_inner_fit[kept].corr().abs()
+    # 3) Correlation filter on fit split only; keep the higher-ranked feature.
+    corr = fit_df[kept].corr().abs()
     dropped_correlated: list[dict] = []
     after_corr: list[str] = []
-    for feature in ranking.index:
+    for feature in ranking_all.index:
         if after_corr:
             duplicates = [k for k in after_corr if corr.loc[feature, k] >= args.corr_threshold]
             if duplicates:
@@ -133,32 +122,37 @@ def main() -> None:
                 )
                 continue
         after_corr.append(feature)
+    ranking = ranking_all.loc[after_corr].copy()
 
-    positive = ranking.loc[after_corr, "perm_mean"].clip(lower=0.0)
-    total_positive = float(positive.sum())
-    selected: list[str] = []
-    if total_positive > 0:
-        cumulative = 0.0
-        for feature in positive.sort_values(ascending=False).index:
-            selected.append(feature)
-            cumulative += float(positive[feature])
-            coverage = cumulative / total_positive
-            if coverage >= args.coverage and len(selected) >= args.min_features:
-                break
-            if len(selected) >= args.max_features:
-                break
-    if len(selected) < args.min_features:
-        selected = list(ranking.index[: args.min_features])
+    # 4) Subset size: evaluate increasing top-k subsets on validation.
+    order = list(ranking.index)
+    max_k = min(args.max_features, len(order))
+    min_k = min(args.min_features, max_k)
+    subset_curve: list[dict] = []
+    best_k = min_k
+    best_key = (-1.0, -1.0, 0)
+    for k in range(min_k, max_k + 1):
+        subset = order[:k]
+        model_k = _fit_selector(fit_df[subset], y_fit)
+        scores_k = _scores(model_k, val_df[subset], y_val)
+        subset_curve.append({"k": k, **scores_k})
+        key = (scores_k["average_precision"], scores_k["roc_auc"], -k)
+        if key > best_key:
+            best_key = key
+            best_k = k
+
+    selected = order[:best_k]
     selected = [c for c in feature_cols if c in set(selected)]  # original column order
+    print(
+        f"Dropped constant: {len(dropped_constant)} · dropped correlated: {len(dropped_correlated)} "
+        f"· decorrelated candidates: {len(after_corr)} · best k: {best_k}"
+    )
 
-    # Outer validation evaluation: models fit on full fit split, val untouched
-    # during selection; test remains locked for the modeling stage.
-    y_fit = fit_df[TARGET]
-    y_val = val_df[TARGET]
-    rf_all_eval = _fit_model(fit_df[kept], y_fit)
-    baseline = _scores(rf_all_eval, val_df[kept], y_val)
-    rf_sel_eval = _fit_model(fit_df[selected], y_fit)
-    selected_eval = _scores(rf_sel_eval, val_df[selected], y_val)
+    # Reference validation scores: all variance-kept features vs selected subset.
+    all_eval_model = _fit_selector(fit_df[kept], y_fit)
+    baseline = _scores(all_eval_model, val_df[kept], y_val)
+    selected_eval_model = _fit_selector(fit_df[selected], y_fit)
+    selected_eval = _scores(selected_eval_model, val_df[selected], y_val)
 
     # Column-subset outputs only; test is not evaluated or transformed here.
     fit_out = fit_df[META_COLS + selected].copy()
@@ -181,32 +175,33 @@ def main() -> None:
         {d["feature"]: d["correlated_with"] for d in dropped_correlated}
     )
     report = {
+        "selector_model": "LightGBM",
         "input_features": len(feature_cols),
+        "after_variance_filter": len(kept),
+        "after_correlation_filter": len(after_corr),
         "selected_count": len(selected),
         "selected_features": selected,
         "dropped_constant": dropped_constant,
         "dropped_correlated": dropped_correlated,
-        "coverage": args.coverage,
         "corr_threshold": args.corr_threshold,
-        "inner_split": {
-            "inner_start": str(inner_start),
-            "inner_fit_rows": int(len(X_inner_fit)),
-            "inner_selection_rows": int(len(X_inner_sel)),
-        },
-        "outer_validation": {
+        "selection_criterion": "max validation average precision (tie-break ROC-AUC, smaller k)",
+        "best_k": best_k,
+        "validation_selection": {
             "rows": int(len(val_df)),
+            "positive_rate": round(float(y_val.mean()), 4),
             "all_features": baseline,
             "selected_features": selected_eval,
+            "note": "validation is used for selection; these scores are optimistic",
         },
+        "subset_curve": subset_curve,
         "ranking": ranking_out.to_dict(orient="records"),
     }
     report_path = args.out_dir / "feature_selection_report.json"
     report_path.write_text(json.dumps(report, indent=2))
 
-    print(f"Dropped constant: {len(dropped_constant)} · dropped correlated: {len(dropped_correlated)}")
     print(f"Selected {len(selected)} features: {selected}")
-    print(f"Outer validation all features: {baseline}")
-    print(f"Outer validation selected:     {selected_eval}")
+    print(f"Selected validation:         {selected_eval}")
+    print(f"Validation all features:     {baseline}")
     print(f"Wrote {fit_out_path}, {val_out_path}, {test_out_path}, {features_path}, {report_path}")
 
 

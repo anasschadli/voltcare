@@ -1,8 +1,9 @@
 """Hyperparameter tuning / time-series cross-validation of top candidates.
 
-Tuning runs strictly inside the fit split using expanding-window
-TimeSeriesSplit; the chronological validation split is only used as a final
-check of the tuned models, and the test split stays locked for final training.
+Each model's hyperparameters are tuned with expanding-window TimeSeriesSplit
+inside the fit split, then tuned models are compared on the chronological
+validation split (the most recent pre-test period). The best model/config by
+validation PR-AUC is selected; the test split stays locked for final training.
 
 Candidates are the top tree/boosting models from the validation benchmark:
 LightGBM, CatBoost, XGBoost, HistGradientBoosting and Extra Trees.
@@ -181,7 +182,7 @@ def main() -> None:
         cv_ap_std = float(cv_results["std_test_average_precision"][best_idx])
         cv_roc = float(cv_results["mean_test_roc_auc"][best_idx])
 
-        # Outer validation is not used for tuning; only reported as final check.
+        # Compare tuned models on the chronological validation split.
         val_proba = _proba(search.best_estimator_, X_val)
         val_metrics = _metrics(y_val, val_proba)
 
@@ -207,7 +208,7 @@ def main() -> None:
         )
         print(f"  params: {search.best_params_}")
 
-    table = pd.DataFrame(results).sort_values("cv_pr_auc_mean", ascending=False)
+    table = pd.DataFrame(results).sort_values("val_average_precision", ascending=False)
     chosen = table.iloc[0]
     args.out_dir.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out_dir / "leaderboard.csv", index=False)
@@ -217,7 +218,7 @@ def main() -> None:
     best_payload = {
         "model": chosen["model"],
         "params": chosen["best_params"],
-        "selection_metric": "cv_pr_auc_mean",
+        "selection_metric": "val_average_precision",
         "cv_pr_auc_mean": float(chosen["cv_pr_auc_mean"]),
         "cv_pr_auc_std": float(chosen["cv_pr_auc_std"]),
         "val_average_precision": float(chosen["val_average_precision"]),
@@ -260,8 +261,9 @@ def main() -> None:
         "# VoltCare hyperparameter tuning — leaderboard",
         "",
         f"Expanding-window TimeSeriesSplit ({args.n_splits} folds) inside fit split "
-        f"({len(X_fit):,} rows); validation ({len(X_val):,} rows) used only as final check.",
-        "Selection criterion: mean CV PR-AUC. Test split remains locked.",
+        f"({len(X_fit):,} rows) tunes each model; validation ({len(X_val):,} rows) "
+        "compares the tuned models.",
+        "Selection criterion: validation PR-AUC. Test split remains locked.",
         "",
         "| Model | CV PR-AUC (mean ± std) | CV ROC-AUC | Val PR-AUC | Val ROC-AUC | Val Brier | Val F1@0.5 | Tune time (s) | Best params |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
@@ -277,7 +279,7 @@ def main() -> None:
     lines += ["", "![CV comparison](cv_comparison.png)"]
     (args.out_dir / "leaderboard.md").write_text("\n".join(lines) + "\n")
 
-    print(f"\nSelected by CV PR-AUC: {chosen['model']}")
+    print(f"\nSelected by validation PR-AUC: {chosen['model']}")
     print(f"Best params written to {args.best_params}")
     print(f"Wrote {args.out_dir}/leaderboard.md, leaderboard.csv, results.json, cv_comparison.png")
 
