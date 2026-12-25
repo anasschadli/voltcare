@@ -35,3 +35,21 @@ Output columns: timestamp, station/borne ids, rated power, install age,
 status, session duration, energy register, power, voltage, current,
 temperature, SoC, error code, `risk_score` (0–100), and the target
 `failure_next_24h` (0/1).
+
+## Clean and featurize data
+
+```bash
+uv run voltcare-preprocess
+# -> data/processed/borne_features.csv, data/processed/processing_report.json
+```
+
+Steps:
+- parse timestamps, enforce numeric types, drop missing values/duplicates
+- validate allowed statuses, error codes, and physical ranges
+- drop rows where fault status and error code disagree
+- sort per borne by time
+- add cyclical hour features, status/fault flags, error-code one-hots,
+  `load_ratio`, `temp_excess`, `voltage_drop`, per-interval `energy_delta_kwh`,
+  and rolling 24h temperature/error/power context
+- drop `risk_score` (leakage: derived from the same latent signals as the label),
+  raw `error_code` (one-hot encoded), and cumulative `energy_register_kwh`
