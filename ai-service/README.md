@@ -107,3 +107,16 @@ during selection; test is never evaluated here):
 5. Keep top features until they cover 95% of positive permutation importance
    (clamped between 8 and 30 features); report outer validation PR-AUC/ROC-AUC
    before vs after selection for models fit on the full fit split.
+
+## Model selection
+
+```bash
+uv run voltcare-model-select
+# -> reports/model_selection/leaderboard.md, leaderboard.csv, results.json, curves.png
+```
+
+Compares Logistic Regression, Ridge Classifier, Random Forest, Extra Trees,
+HistGradientBoosting, LightGBM, XGBoost and CatBoost on the chronological
+validation split (fit split only for training; test split locked). Primary
+metric is PR-AUC due to class imbalance; reports ROC-AUC, Brier, precision,
+recall and F1 at 0.5.

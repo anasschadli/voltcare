@@ -8,14 +8,17 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "catboost>=1.2.10",
     "fastapi>=0.168.4",
     "joblib>=1.6.0",
+    "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "pydantic>=2.14.4",
     "scikit-learn>=1.10.0",
     "uvicorn>=0.58.0",
+    "xgboost>=3.5.0",
 ]
 
 [project.scripts]
@@ -25,6 +28,7 @@ voltcare-preprocess = "voltcare_ai.preprocess:main"
 voltcare-eda = "voltcare_ai.eda:main"
 voltcare-features = "voltcare_ai.features:main"
 voltcare-select = "voltcare_ai.selection:main"
+voltcare-model-select = "voltcare_ai.model_selection:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
