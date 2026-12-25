@@ -53,3 +53,14 @@ Steps:
   and rolling 24h temperature/error/power context
 - drop `risk_score` (leakage: derived from the same latent signals as the label),
   raw `error_code` (one-hot encoded), and cumulative `energy_register_kwh`
+
+## Exploratory data analysis
+
+```bash
+uv run voltcare-eda
+# -> reports/figures/*.png and reports/eda_summary.md
+```
+
+Generates 8 diagrams: class imbalance, failure rate by status, error code,
+temperature bins and hour of day, temperature distribution by outcome,
+correlation heatmap, and daily failure-rate/temperature trend.
