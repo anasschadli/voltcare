@@ -29,6 +29,7 @@ voltcare-eda = "voltcare_ai.eda:main"
 voltcare-features = "voltcare_ai.features:main"
 voltcare-select = "voltcare_ai.selection:main"
 voltcare-model-select = "voltcare_ai.model_selection:main"
+voltcare-tune = "voltcare_ai.tuning:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

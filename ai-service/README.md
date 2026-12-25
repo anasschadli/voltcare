@@ -120,3 +120,18 @@ HistGradientBoosting, LightGBM, XGBoost and CatBoost on the chronological
 validation split (fit split only for training; test split locked). Primary
 metric is PR-AUC due to class imbalance; reports ROC-AUC, Brier, precision,
 recall and F1 at 0.5.
+
+## Hyperparameter tuning
+
+```bash
+uv run voltcare-tune
+# -> reports/tuning/leaderboard.md, leaderboard.csv, results.json,
+#    cv_comparison.png and data/processed/best_params.json
+```
+
+Tunes the top candidates (Logistic Regression, Ridge, Extra Trees, Random
+Forest, CatBoost) with `GridSearchCV` + expanding-window `TimeSeriesSplit`
+inside the fit split only. Selection uses mean CV PR-AUC; the validation split
+is reported as a final check and the test split remains locked. The chosen
+model and parameters are saved to `data/processed/best_params.json` for final
+training.
