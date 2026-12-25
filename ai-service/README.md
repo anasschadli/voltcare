@@ -135,3 +135,30 @@ inside the fit split only. Selection uses mean CV PR-AUC; the validation split
 is reported as a final check and the test split remains locked. The chosen
 model and parameters are saved to `data/processed/best_params.json` for final
 training.
+
+## Final model training
+
+```bash
+uv run voltcare-train
+# -> models/voltcare_model.joblib
+#    reports/final_model/training_report.md, metrics.json, test_evaluation.png
+```
+
+Trains the tuned model on fit + validation (all non-test data) with the
+preprocessing pipeline refit on those rows, then evaluates once on the locked
+test split. Saves a single inference bundle (preprocessor, selected feature
+indices, model) to `models/voltcare_model.joblib`.
+
+## Calibration and threshold tuning
+
+```bash
+uv run voltcare-calibrate
+# -> models/voltcare_model_calibrated.joblib
+#    reports/calibration/report.md, metrics.json, calibration_threshold.png
+```
+
+Fits out-of-fold scores with `TimeSeriesSplit` inside the fit split, compares
+uncalibrated vs sigmoid (Platt) vs isotonic calibration on validation Brier
+score, then tunes the decision threshold for F1 on validation. The locked test
+split is evaluated once with the chosen calibrator and threshold. The saved
+bundle includes preprocessor, model, calibrator and threshold.
