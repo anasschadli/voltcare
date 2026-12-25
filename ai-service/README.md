@@ -69,11 +69,13 @@ correlation heatmap, and daily failure-rate/temperature trend.
 
 ```bash
 uv run voltcare-features
-# -> data/processed/train_features.csv, test_features.csv,
+# -> data/processed/fit_features.csv, val_features.csv, test_features.csv,
 #    feature_pipeline_report.json, models/preprocessor.joblib
 ```
 
-scikit-learn pipeline steps (fit on chronological train split, 80/20):
+Chronological fit / validation / test split (20% test, 15% of the remainder as
+validation, no shuffling). Every learned transform is fit on the **fit split
+only**, then applied blind to validation and test.
 1. **Feature generation** — `age_years`, `temp_roll_delta`,
    `temp_load_interaction`, `voltage_drop_ratio`, `error_rate_24h`,
    `energy_kwh_per_hour`, `is_peak_hour`
@@ -90,18 +92,18 @@ scikit-learn pipeline steps (fit on chronological train split, 80/20):
 
 ```bash
 uv run voltcare-select
-# -> data/processed/train_selected.csv, test_selected.csv,
+# -> data/processed/fit_selected.csv, val_selected.csv, test_selected.csv,
 #    selected_features.json, feature_selection_report.json
 ```
 
-Hybrid selection fit on the training split only (test transformed, never read
-for selection):
-1. **Filter** — drop constant features (`VarianceThreshold`)
-2. **Embedded** — Random Forest impurity importance on a chronological fit split
+Hybrid selection nested inside the fit split (outer validation is untouched
+during selection; test is never evaluated here):
+1. **Filter** — drop constant features (`VarianceThreshold`) on the inner fit slice
+2. **Embedded** — Random Forest impurity importance on the inner fit slice
 3. **Feature shuffling** — permutation importance (average precision, 8 repeats)
-   on an internal chronological validation slice
+   on an inner chronological selection slice
 4. **Redundancy filter** — greedy drop of features correlated `|r| >= 0.95`
-   with a higher-ranked kept feature
+   (correlation computed on inner fit) with a higher-ranked kept feature
 5. Keep top features until they cover 95% of positive permutation importance
-   (clamped between 8 and 30 features), and report validation PR-AUC/ROC-AUC
-   before vs after selection.
+   (clamped between 8 and 30 features); report outer validation PR-AUC/ROC-AUC
+   before vs after selection for models fit on the full fit split.

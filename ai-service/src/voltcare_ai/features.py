@@ -9,7 +9,9 @@ Uses scikit-learn transformers inside a reusable Pipeline:
 5. Feature scaling (StandardScaler)
 
 Feature selection is intentionally left for a later stage.
-Fitted on a chronological training split to avoid leakage into the test split.
+Uses a chronological fit / validation / test split and fits every learned
+transform on the fit split only, so validation and test never influence
+scaling, binning, encoding or distribution transforms.
 """
 
 from __future__ import annotations
@@ -207,6 +209,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("data/processed"))
     parser.add_argument("--model-out", type=Path, default=Path("models/preprocessor.joblib"))
     parser.add_argument("--test-fraction", type=float, default=0.2)
+    parser.add_argument("--val-fraction", type=float, default=0.15)
     parser.add_argument("--bins", type=int, default=5)
     parser.add_argument("--skew-threshold", type=float, default=1.0)
     args = parser.parse_args()
@@ -214,30 +217,40 @@ def main() -> None:
     df = pd.read_csv(args.inp, parse_dates=["timestamp"])
     df = df.sort_values(["timestamp", "borne_id"]).reset_index(drop=True)
 
-    # Chronological split: fit all transformers on train only.
+    # Chronological fit / validation / test split (no shuffling).
     timestamps = np.sort(df["timestamp"].unique())
-    cutoff_pos = max(1, int(len(timestamps) * (1 - args.test_fraction)))
-    cutoff = timestamps[cutoff_pos - 1]
-    train_df = df[df["timestamp"] <= cutoff].reset_index(drop=True)
-    test_df = df[df["timestamp"] > cutoff].reset_index(drop=True)
+    test_start_pos = max(2, int(len(timestamps) * (1 - args.test_fraction)))
+    test_start = timestamps[test_start_pos]
+    pool = timestamps[:test_start_pos]
+    val_start_pos = max(1, int(len(pool) * (1 - args.val_fraction)))
+    val_start = pool[val_start_pos]
 
+    fit_df = df[df["timestamp"] < val_start].reset_index(drop=True)
+    val_df = df[(df["timestamp"] >= val_start) & (df["timestamp"] < test_start)].reset_index(drop=True)
+    test_df = df[df["timestamp"] >= test_start].reset_index(drop=True)
+
+    # Fit all learned transforms on fit only; val/test are transformed blind.
     pipeline = build_preprocessor(bins=args.bins, skew_threshold=args.skew_threshold)
-    train_array = pipeline.fit_transform(train_df)
+    fit_array = pipeline.fit_transform(fit_df)
+    val_array = pipeline.transform(val_df)
     test_array = pipeline.transform(test_df)
 
-    train_ready = _to_frame(train_array, train_df, pipeline)
+    fit_ready = _to_frame(fit_array, fit_df, pipeline)
+    val_ready = _to_frame(val_array, val_df, pipeline)
     test_ready = _to_frame(test_array, test_df, pipeline)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    train_path = args.out_dir / "train_features.csv"
+    fit_path = args.out_dir / "fit_features.csv"
+    val_path = args.out_dir / "val_features.csv"
     test_path = args.out_dir / "test_features.csv"
-    train_ready.to_csv(train_path, index=False)
+    fit_ready.to_csv(fit_path, index=False)
+    val_ready.to_csv(val_path, index=False)
     test_ready.to_csv(test_path, index=False)
 
     args.model_out.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(pipeline, args.model_out)
 
-    # Report transformation decisions based on training skew values.
+    # Report transformation decisions based on fit skew values.
     num_pipe = pipeline.named_steps["preprocess"].named_transformers_["num"]
     skew_transform = num_pipe.named_steps["transform"]
     skew_report = {
@@ -247,14 +260,20 @@ def main() -> None:
         }
         for col, s, flag in zip(NUMERIC_COLS, skew_transform.skew_, skew_transform.use_power_)
     }
-    preprocess = pipeline.named_steps["preprocess"]
     report = {
         "input_rows": len(df),
-        "train_rows": len(train_df),
-        "test_rows": len(test_df),
-        "train_cutoff": str(cutoff),
-        "output_features": len(train_ready.columns) - 4,
-        "output_columns": list(train_ready.columns),
+        "split": {
+            "fit_rows": len(fit_df),
+            "val_rows": len(val_df),
+            "test_rows": len(test_df),
+            "val_start": str(val_start),
+            "test_start": str(test_start),
+        },
+        "fit_positive_rate": round(float(fit_ready["failure_next_24h"].mean()), 4),
+        "val_positive_rate": round(float(val_ready["failure_next_24h"].mean()), 4),
+        "test_positive_rate": round(float(test_ready["failure_next_24h"].mean()), 4),
+        "output_features": len(fit_ready.columns) - 4,
+        "output_columns": list(fit_ready.columns),
         "steps": {
             "generated_features": GENERATED_COLS,
             "encoded_categorical": CATEGORICAL_COLS,
@@ -263,16 +282,18 @@ def main() -> None:
             "transformed_and_scaled": NUMERIC_COLS,
         },
         "numeric_transformations": skew_report,
-        "train_positive_rate": round(float(train_ready["failure_next_24h"].mean()), 4),
-        "test_positive_rate": round(float(test_ready["failure_next_24h"].mean()), 4),
+        "fit_on": "fit split only",
     }
     report_path = args.out_dir / "feature_pipeline_report.json"
     report_path.write_text(json.dumps(report, indent=2))
 
-    print(f"Train: {len(train_df):,} rows · Test: {len(test_df):,} rows (cutoff {cutoff})")
+    print(
+        f"Fit: {len(fit_df):,} rows · Val: {len(val_df):,} · Test: {len(test_df):,} "
+        f"(val_start {val_start}, test_start {test_start})"
+    )
     print(f"Output features: {report['output_features']}")
     print(f"Skew-transformed columns: {sum(skew_transform.use_power_)}/{len(NUMERIC_COLS)}")
-    print(f"Wrote {train_path}, {test_path}, {report_path}, {args.model_out}")
+    print(f"Wrote {fit_path}, {val_path}, {test_path}, {report_path}, {args.model_out}")
 
 
 if __name__ == "__main__":
