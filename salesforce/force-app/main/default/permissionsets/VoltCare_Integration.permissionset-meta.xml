@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Utilisateur d'intégration de la passerelle MQTT (ENSA-16) : publie Borne_Telemetrie__e et rien d'autre. Le trigger écrit ensuite dans les objets. À donner à un utilisateur de licence Salesforce Integration (profil Minimum Access - API Only Integrations), qui ne peut pas se connecter à l'interface.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>VoltCare - Intégration passerelle</label>
+    <objectPermissions>
+        <allowCreate>true</allowCreate>
+        <allowDelete>false</allowDelete>
+        <allowEdit>false</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <object>Borne_Telemetrie__e</object>
+        <viewAllRecords>false</viewAllRecords>
+    </objectPermissions>
+</PermissionSet>

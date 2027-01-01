@@ -85,6 +85,30 @@ sf org open
 A common loop: create an object or field in Setup, retrieve it, check the
 diff, commit, open a PR.
 
+## Permission sets (ENSA-10)
+
+One permission set per actor, in `force-app/main/default/permissionsets/`:
+
+| Permission set | Who | Access |
+| --- | --- | --- |
+| `VoltCare_Technicien` | Technician | Reads stations, chargers, readings and sessions; reads and edits the Cases they own |
+| `VoltCare_Responsable_Reseau` | Network manager | Reads everything, sees and reassigns every Case, sets each station's technician |
+| `VoltCare_Administrateur` | Admin | Full access, integration log included |
+| `VoltCare_Integration` | Gateway user | Publishes `Borne_Telemetrie__e`, nothing else |
+
+A deploy gives no profile access to new fields, so assign the admin set to
+yourself right after the first deploy:
+
+```bash
+sf org assign permset --name VoltCare_Administrateur
+sf org assign permset --name VoltCare_Technicien --on-behalf-of tech@example.com
+```
+
+Required fields and master-detail fields don't appear in the sets: Salesforce
+always gives everyone access to them. The gateway user should have the
+Salesforce Integration license and the "Minimum Access - API Only
+Integrations" profile, so it can't log in to the UI.
+
 ## Secrets
 
 No keys or tokens in this folder. Calls to the AI API and to Telegram go
