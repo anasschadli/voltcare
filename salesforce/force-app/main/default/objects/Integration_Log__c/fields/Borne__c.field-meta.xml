@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Borne__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Facultatif : une erreur de lot ou de clé API ne concerne aucune borne.</description>
+    <label>Borne</label>
+    <referenceTo>Borne__c</referenceTo>
+    <relationshipLabel>Journaux d'intégration</relationshipLabel>
+    <relationshipName>Journaux</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

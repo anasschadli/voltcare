@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Technicien__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Technicien du secteur. Vide : le Case va à la file Responsable réseau (ENSA-26).</description>
+    <label>Technicien</label>
+    <referenceTo>User</referenceTo>
+    <relationshipName>Stations_Technicien</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

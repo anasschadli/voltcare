@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Code_Erreur__c</fullName>
+    <description>MQTT : error_code. Vide si null.</description>
+    <label>Code erreur</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>E01</fullName>
+                <default>false</default>
+                <label>E01 - Surchauffe</label>
+            </value>
+            <value>
+                <fullName>E02</fullName>
+                <default>false</default>
+                <label>E02 - Défaut de terre</label>
+            </value>
+            <value>
+                <fullName>E03</fullName>
+                <default>false</default>
+                <label>E03 - Verrouillage</label>
+            </value>
+            <value>
+                <fullName>E04</fullName>
+                <default>false</default>
+                <label>E04 - Perte de communication</label>
+            </value>
+            <value>
+                <fullName>E05</fullName>
+                <default>false</default>
+                <label>E05 - Surtension</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

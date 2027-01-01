@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StandardValueSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sorted>false</sorted>
+    <standardValue>
+        <fullName>Panne</fullName>
+        <default>false</default>
+        <label>Panne</label>
+    </standardValue>
+    <standardValue>
+        <fullName>Risque élevé</fullName>
+        <default>false</default>
+        <label>Risque élevé</label>
+    </standardValue>
+    <standardValue>
+        <fullName>Signalement client</fullName>
+        <default>false</default>
+        <label>Signalement client</label>
+    </standardValue>
+</StandardValueSet>

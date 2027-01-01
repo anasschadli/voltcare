@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Duree_Session_Min__c</fullName>
+    <description>0 hors session, 1 440 au plus. MQTT : session_duration_min.</description>
+    <label>Durée de session (min)</label>
+    <precision>6</precision>
+    <required>true</required>
+    <scale>2</scale>
+    <type>Number</type>
+</CustomField>
