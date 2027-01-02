@@ -1,0 +1,69 @@
+@startuml score-risque
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam sequence {
+  ArrowColor #555555
+  LifeLineBorderColor #1F4E79
+  ParticipantBorderColor #1F4E79
+  ParticipantBackgroundColor #F2F8FD
+  ParticipantFontStyle bold
+  GroupBorderColor #1F4E79
+  GroupBackgroundColor #F2F8FD
+}
+skinparam NoteBackgroundColor #FFF9E6
+skinparam NoteBorderColor #C9A227
+
+title Calcul périodique du score de risque d'une borne (BF-04, BF-05)
+
+autonumber
+
+participant "Planificateur\nSalesforce" as Scheduler
+participant "Queueable Apex\n(lots de 20 bornes)" as Queueable
+participant "API IA\nFastAPI" as API
+participant "Borne~__c /\nBorneTrigger" as Borne
+participant "MaintenanceService\n→ Case" as Maintenance
+participant "Technicien" as Tech
+
+Scheduler -> Queueable : toutes les 15 min (accéléré en démo)\nlance le traitement par lots
+activate Queueable
+
+Queueable -> API : GET /v1/health\nsans clé, réveille Render
+activate API
+API --> Queueable : 200 {status: ok,\nmodel_version, window_size: 97}
+deactivate API
+
+loop par lot de 20 bornes maximum
+  Queueable -> Queueable : lit Borne~__c et ses 97 dernières mesures\n(24 h au pas de 15 min)\n+ dates derniere_maintenance_at, derniere_*_at
+  Queueable -> API : POST /v1/scores\nX-API-Key via Named Credential VoltCare_API_IA\n{request_id, bornes: [...]}
+  activate API
+  API -> API : valide fenêtre et bornes\nrecalcule les variables sans état\ninférence du modèle calibré
+  alt requête acceptée
+    API --> Queueable : 200 {request_id, resultats: [...]}\nscore 0..100, mesure_reference_at, erreurs
+  else erreur de lot (400, 401, 413, 503, 500)\nou dépassement de délai / erreur réseau
+    API --> Queueable : {erreur: {code, message}}
+  end
+  deactivate API
+  Queueable -> Queueable : journalise les erreurs dans Integration_Log~__c\n(API IA, Sortant, request_id)\nune borne en erreur ne modifie pas son score
+end
+
+Queueable -> Borne : met à jour Score_Risque~__c,\nDate_Score~__c et Version_Modele~__c\npour chaque borne notée
+activate Borne
+Borne -> Maintenance : BorneTrigger / MaintenanceService\nsi Risque_Eleve~__c (Score_Risque~__c > 70)
+activate Maintenance
+Maintenance -> Maintenance : ouvre un Case « Risque élevé »\nsi aucun Case n'est déjà ouvert
+Maintenance --> Tech : affecte le Case au technicien\nde la station et le notifie
+deactivate Maintenance
+deactivate Borne
+deactivate Queueable
+
+note over Queueable, API
+  Délai maximal des appels (timeout) : 120 s (limite Apex).
+  Si Render est indisponible, l'URL de la Named Credential
+  VoltCare_API_IA pointe vers ngrok.
+end note
+note over Borne, Maintenance
+  Seuil : score strictement supérieur à 70.
+  Un score de 70 ne crée pas de Case.
+end note
+@enduml
