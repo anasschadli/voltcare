@@ -27,6 +27,9 @@ public without sharing class MaintenanceService {
     public static final String CODE_ECHEC_CASE = 'ECHEC_CASE';
     public static final String CODE_ECHEC_CLOTURE = 'ECHEC_CLOTURE';
 
+    @TestVisible
+    private static Boolean simulerEchecCreation = false;
+
     // ---- ENSA-25, 26, 27: open a Case ----
 
     /** After insert or update of Borne__c. oldById is null on insert. */
@@ -56,6 +59,9 @@ public without sharing class MaintenanceService {
     }
 
     private static void createCases(Set<Id> enPanne, Set<Id> scoreChange) {
+        if (Test.isRunningTest() && simulerEchecCreation) {
+            throw new MaintenanceException('Échec simulé de la création des tickets.');
+        }
         Set<Id> ids = new Set<Id>(enPanne);
         ids.addAll(scoreChange);
 
@@ -166,6 +172,7 @@ public without sharing class MaintenanceService {
         return queueId;
     }
 
+    @TestVisible
     private static Id queueIdCache;
 
     @TestVisible
@@ -269,4 +276,6 @@ public without sharing class MaintenanceService {
         }
         return String.join(parts, '; ');
     }
+
+    public class MaintenanceException extends Exception {}
 }

@@ -294,6 +294,110 @@ private class MaintenanceServiceTest {
         System.assert([SELECT IsClosed FROM Case WHERE Id = :ticket.Id WITH SYSTEM_MODE].IsClosed);
     }
 
+    // ---- Failures: logged, and never block the save ----
+
+    private static Integration_Log__c onlyLog() {
+        List<Integration_Log__c> logs = [
+            SELECT Sens__c, Integration__c, Code__c, Borne__c, Message__c
+            FROM Integration_Log__c
+            WITH SYSTEM_MODE
+        ];
+        System.assertEquals(1, logs.size(), 'One failure, one log row');
+        System.assertEquals('Interne', logs[0].Sens__c);
+        System.assertEquals('Maintenance', logs[0].Integration__c);
+        return logs[0];
+    }
+
+    /** A closed Case in memory, with values the database would never hold. */
+    private static Case closedCase(Id ticketId, Id borneId, String closedDate) {
+        return (Case) JSON.deserialize(
+            JSON.serialize(
+                new Map<String, Object>{
+                    'Id' => ticketId,
+                    'Borne__c' => borneId,
+                    'IsClosed' => true,
+                    'ClosedDate' => closedDate
+                }
+            ),
+            Case.class
+        );
+    }
+
+    @IsTest
+    static void aCaseThatCantBeSavedIsLoggedAndTheFaultIsKept() {
+        // A station can't own a Case, so the insert is refused.
+        MaintenanceService.queueIdCache = [
+            SELECT Id
+            FROM Station__c
+            WHERE Code_Station__c = 'ST-RABAT-01'
+            WITH SYSTEM_MODE
+        ].Id;
+
+        Test.startTest();
+        fault('BORNE-002', 'E04');
+        Test.stopTest();
+
+        System.assertEquals('Hors service', borne('BORNE-002').Statut__c, 'The save goes through');
+        System.assertEquals(0, casesOf('BORNE-002').size());
+        Integration_Log__c log = onlyLog();
+        System.assertEquals('ECHEC_CASE', log.Code__c);
+        System.assertEquals(borne('BORNE-002').Id, log.Borne__c);
+        System.assert(String.isNotBlank(log.Message__c), 'The reason is kept');
+    }
+
+    @IsTest
+    static void anErrorWhileOpeningCasesIsLoggedAndTheFaultIsKept() {
+        MaintenanceService.simulerEchecCreation = true;
+
+        Test.startTest();
+        fault('BORNE-001', 'E01');
+        Test.stopTest();
+
+        System.assertEquals('Hors service', borne('BORNE-001').Statut__c, 'The save goes through');
+        System.assertEquals(0, casesOf('BORNE-001').size());
+        Integration_Log__c log = onlyLog();
+        System.assertEquals('ECHEC_CASE', log.Code__c);
+        System.assert(log.Message__c.contains('1 borne(s)'), log.Message__c);
+        System.assert(log.Message__c.contains('Échec simulé'), log.Message__c);
+    }
+
+    @IsTest
+    static void aBorneThatCantBeReleasedIsLogged() {
+        fault('BORNE-001', 'E02');
+        Case ticket = casesOf('BORNE-001')[0];
+        Id borneId = borne('BORNE-001').Id;
+        // Salesforce refuses dates before 1700, so the borne can't be updated.
+        Case closed = closedCase(ticket.Id, borneId, '1600-01-01T00:00:00.000Z');
+
+        Test.startTest();
+        MaintenanceService.closeCases(new List<Case>{ closed }, new Map<Id, Case>{ ticket.Id => ticket });
+        Test.stopTest();
+
+        System.assertEquals('Hors service', borne('BORNE-001').Statut__c, 'The borne is not released');
+        Integration_Log__c log = onlyLog();
+        System.assertEquals('ECHEC_CLOTURE', log.Code__c);
+        System.assertEquals(borneId, log.Borne__c);
+        System.assert(String.isNotBlank(log.Message__c), 'The reason is kept');
+    }
+
+    @IsTest
+    static void anErrorWhileReleasingBornesIsLogged() {
+        fault('BORNE-001', 'E02');
+        Case ticket = casesOf('BORNE-001')[0];
+        // A station Id where a borne Id is expected makes the release throw.
+        Id stationId = [SELECT Id FROM Station__c WHERE Code_Station__c = 'ST-RABAT-01' WITH SYSTEM_MODE].Id;
+        Case closed = closedCase(ticket.Id, stationId, '2027-01-02T10:00:00.000Z');
+
+        Test.startTest();
+        MaintenanceService.closeCases(new List<Case>{ closed }, new Map<Id, Case>{ ticket.Id => ticket });
+        Test.stopTest();
+
+        System.assertEquals('Hors service', borne('BORNE-001').Statut__c);
+        Integration_Log__c log = onlyLog();
+        System.assertEquals('ECHEC_CLOTURE', log.Code__c);
+        System.assert(log.Message__c.startsWith('Bornes non remises en service'), log.Message__c);
+    }
+
     // ---- Helpers ----
 
     @IsTest
