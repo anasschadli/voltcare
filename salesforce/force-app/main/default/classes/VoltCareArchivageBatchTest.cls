@@ -7,10 +7,10 @@ private class VoltCareArchivageBatchTest {
             Code_Station__c = 'ST-MARRAKECH-01',
             Secteur__c = 'Marrakech Gueliz'
         );
-        insert station;
+        insert as system station;
         Borne__c active = newBorne('BORNE-001', station.Id);
         Borne__c quiet = newBorne('BORNE-002', station.Id);
-        insert new List<Borne__c>{ active, quiet };
+        insert as system new List<Borne__c>{ active, quiet };
 
         Datetime now = Datetime.now();
         List<Mesure_Borne__c> mesures = new List<Mesure_Borne__c>();
@@ -22,9 +22,9 @@ private class VoltCareArchivageBatchTest {
         for (Integer k = 0; k < 5; k++) {
             mesures.add(newMesure(quiet.Id, 'B-' + k, now.addDays(-2).addMinutes(-15 * k)));
         }
-        insert mesures;
+        insert as system mesures;
 
-        insert new List<Session_Recharge__c>{
+        insert as system new List<Session_Recharge__c>{
             new Session_Recharge__c(
                 Session_Id__c = 'S-OLD',
                 Borne__c = active.Id,
@@ -73,11 +73,11 @@ private class VoltCareArchivageBatchTest {
     }
 
     private static Integer mesuresOf(String code) {
-        return [SELECT COUNT() FROM Mesure_Borne__c WHERE Borne__r.Code_Borne__c = :code];
+        return [SELECT COUNT() FROM Mesure_Borne__c WHERE Borne__r.Code_Borne__c = :code WITH SYSTEM_MODE];
     }
 
     private static Station__c station() {
-        return [SELECT Id, Name, Code_Station__c FROM Station__c LIMIT 1];
+        return [SELECT Id, Name, Code_Station__c FROM Station__c WITH SYSTEM_MODE LIMIT 1];
     }
 
     private static List<ContentVersion> archives() {
@@ -87,6 +87,7 @@ private class VoltCareArchivageBatchTest {
             SELECT ContentDocumentId
             FROM ContentDocumentLink
             WHERE LinkedEntityId = :stationId
+            WITH SYSTEM_MODE
         ]) {
             documentIds.add(link.ContentDocumentId);
         }
@@ -94,6 +95,7 @@ private class VoltCareArchivageBatchTest {
             SELECT Title, PathOnClient, VersionData, Description
             FROM ContentVersion
             WHERE ContentDocumentId IN :documentIds AND IsLatest = TRUE
+            WITH SYSTEM_MODE
         ];
     }
 
@@ -111,7 +113,7 @@ private class VoltCareArchivageBatchTest {
         System.assertEquals(97, mesuresOf('BORNE-001'), 'The AI window stays');
         System.assertEquals(5, mesuresOf('BORNE-002'), 'A borne keeps its last 97 readings, however old');
         Set<String> kept = new Set<String>();
-        for (Session_Recharge__c s : [SELECT Session_Id__c FROM Session_Recharge__c]) {
+        for (Session_Recharge__c s : [SELECT Session_Id__c FROM Session_Recharge__c WITH SYSTEM_MODE]) {
             kept.add(s.Session_Id__c);
         }
         System.assertEquals(new Set<String>{ 'S-RECENT', 'S-OPEN' }, kept, 'Only the session ended 3 days ago goes');
@@ -136,7 +138,7 @@ private class VoltCareArchivageBatchTest {
         Map<String, Object> mesure = (Map<String, Object>) mesures[0];
         System.assertEquals('BORNE-001', mesure.get('borne'));
         System.assertEquals(229.5, (Decimal) mesure.get('tension_v'));
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -173,9 +175,9 @@ private class VoltCareArchivageBatchTest {
         Test.stopTest();
 
         System.assertEquals(120, mesuresOf('BORNE-001'));
-        System.assertEquals(3, [SELECT COUNT() FROM Session_Recharge__c]);
+        System.assertEquals(3, [SELECT COUNT() FROM Session_Recharge__c WITH SYSTEM_MODE]);
         System.assertEquals(0, archives().size());
-        Integration_Log__c log = [SELECT Sens__c, Integration__c, Code__c, Reference__c FROM Integration_Log__c];
+        Integration_Log__c log = [SELECT Sens__c, Integration__c, Code__c, Reference__c FROM Integration_Log__c WITH SYSTEM_MODE];
         System.assertEquals('Interne', log.Sens__c);
         System.assertEquals('Archivage', log.Integration__c);
         System.assertEquals(VoltCareArchivageBatch.CODE_ECHEC_ARCHIVE, log.Code__c);
@@ -188,7 +190,7 @@ private class VoltCareArchivageBatchTest {
         Id jobId = VoltCareArchivageJob.planifier();
         Test.stopTest();
 
-        CronTrigger scheduled = [SELECT CronExpression, CronJobDetail.Name FROM CronTrigger WHERE Id = :jobId];
+        CronTrigger scheduled = [SELECT CronExpression, CronJobDetail.Name FROM CronTrigger WHERE Id = :jobId WITH SYSTEM_MODE];
         System.assertEquals(VoltCareArchivageJob.CRON, scheduled.CronExpression);
         System.assertEquals(VoltCareArchivageJob.NOM, scheduled.CronJobDetail.Name);
     }

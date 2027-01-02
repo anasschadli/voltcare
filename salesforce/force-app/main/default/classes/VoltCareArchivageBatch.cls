@@ -48,7 +48,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
     }
 
     public Database.QueryLocator start(Database.BatchableContext context) {
-        return Database.getQueryLocator([SELECT Id, Name, Code_Station__c FROM Station__c ORDER BY Code_Station__c]);
+        return Database.getQueryLocator([SELECT Id, Name, Code_Station__c FROM Station__c WITH SYSTEM_MODE ORDER BY Code_Station__c]);
     }
 
     public void execute(Database.BatchableContext context, List<Station__c> stations) {
@@ -78,6 +78,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
             SELECT Id, (SELECT Id FROM Mesures__r ORDER BY Horodatage__c DESC LIMIT 97)
             FROM Borne__c
             WHERE Station__c = :station.Id
+            WITH SYSTEM_MODE
         ]) {
             for (Mesure_Borne__c mesure : borne.Mesures__r) {
                 fenetre.add(mesure.Id);
@@ -102,6 +103,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
                 Serie_Erreurs__c
             FROM Mesure_Borne__c
             WHERE Borne__r.Station__c = :station.Id AND Horodatage__c < :limiteMesures AND Id NOT IN :fenetre
+            WITH SYSTEM_MODE
             ORDER BY Horodatage__c
             LIMIT :MAX_MESURES
         ];
@@ -109,6 +111,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
             SELECT Id, Borne__r.Code_Borne__c, Session_Id__c, Debut__c, Fin__c, Energie_kWh__c, Duree_Min__c
             FROM Session_Recharge__c
             WHERE Borne__r.Station__c = :station.Id AND Fin__c != NULL AND Fin__c < :limiteSessions
+            WITH SYSTEM_MODE
             ORDER BY Fin__c
             LIMIT :MAX_SESSIONS
         ];
@@ -138,7 +141,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
             if (Test.isRunningTest() && simulerEchecFichier) {
                 throw new ArchivageException('Échec simulé de l\'enregistrement du fichier.');
             }
-            insert new ContentVersion(
+            insert as system new ContentVersion(
                 Title = nom,
                 PathOnClient = nom + archiveur.extension(),
                 VersionData = data,
@@ -154,7 +157,7 @@ public without sharing class VoltCareArchivageBatch implements Database.Batchabl
                     ' UTC.'
                 ).left(1000)
             );
-            delete lignes;
+            delete as system lignes;
             Database.emptyRecycleBin(lignes);
         } catch (Exception e) {
             Database.rollback(avant);
