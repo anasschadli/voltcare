@@ -1,5 +1,6 @@
 /**
- * Writes Integration_Log__c rows for failed integration messages (ENSA-19).
+ * Writes Integration_Log__c rows for failed integration messages (ENSA-19),
+ * and for failed automations inside the org (Sens__c = Interne).
  *
  * Only errors are logged, never successes, to save storage. Callers build rows
  * with entrant() or sortant(), queue them with add(), then call flush() once
@@ -12,10 +13,12 @@
 public without sharing class IntegrationLogger {
     public static final String SENS_ENTRANT = 'Entrant';
     public static final String SENS_SORTANT = 'Sortant';
+    public static final String SENS_INTERNE = 'Interne';
 
     public static final String INTEGRATION_PLATFORM_EVENT = 'Platform Event';
     public static final String INTEGRATION_API_IA = 'API IA';
     public static final String INTEGRATION_TELEGRAM = 'Telegram';
+    public static final String INTEGRATION_MAINTENANCE = 'Maintenance';
 
     private static final Integer MAX_CODE = 40;
     private static final Integer MAX_REFERENCE = 36;
@@ -43,6 +46,17 @@ public without sharing class IntegrationLogger {
         String message
     ) {
         return build(SENS_SORTANT, integration, code, reference, borneId, message);
+    }
+
+    /** A row for an automation inside the org that failed, such as the maintenance Cases. */
+    public static Integration_Log__c interne(
+        String integration,
+        String code,
+        String reference,
+        Id borneId,
+        String message
+    ) {
+        return build(SENS_INTERNE, integration, code, reference, borneId, message);
     }
 
     /** Queues a row; nothing is saved until flush(). */

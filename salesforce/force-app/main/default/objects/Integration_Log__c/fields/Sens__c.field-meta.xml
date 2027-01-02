@@ -18,6 +18,11 @@
                 <default>false</default>
                 <label>Sortant</label>
             </value>
+            <value>
+                <fullName>Interne</fullName>
+                <default>false</default>
+                <label>Interne</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
