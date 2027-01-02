@@ -158,6 +158,7 @@ public without sharing class BorneTelemetrieHandler {
                 Station__r.Code_Station__c
             FROM Borne__c
             WHERE Code_Borne__c IN :codes
+            WITH SYSTEM_MODE
         ]) {
             bornesByCode.put(borne.Code_Borne__c.toUpperCase(), borne);
         }
@@ -169,6 +170,7 @@ public without sharing class BorneTelemetrieHandler {
                 SELECT Message_Id__c
                 FROM Mesure_Borne__c
                 WHERE Message_Id__c IN :messageIds
+                WITH SYSTEM_MODE
             ]) {
                 knownMessageIds.add(mesure.Message_Id__c.toUpperCase());
             }
@@ -178,6 +180,7 @@ public without sharing class BorneTelemetrieHandler {
                 SELECT Id, Session_Id__c, Borne__c, Debut__c, Fin__c
                 FROM Session_Recharge__c
                 WHERE Session_Id__c IN :sessionIds
+                WITH SYSTEM_MODE
             ]) {
                 existingSessions.put(session.Session_Id__c.toUpperCase(), session);
             }
@@ -383,7 +386,7 @@ public without sharing class BorneTelemetrieHandler {
         if (mesures.isEmpty()) {
             return;
         }
-        List<Database.SaveResult> results = Database.insert(mesures, false);
+        List<Database.SaveResult> results = Database.insert(mesures, false, AccessLevel.SYSTEM_MODE);
         for (Integer i = 0; i < results.size(); i++) {
             Database.SaveResult result = results[i];
             if (result.isSuccess() || isDuplicate(result.getErrors())) {
@@ -402,7 +405,7 @@ public without sharing class BorneTelemetrieHandler {
         for (String key : keys) {
             records.add(sessions.get(key));
         }
-        List<Database.UpsertResult> results = Database.upsert(records, Session_Recharge__c.Session_Id__c, false);
+        List<Database.UpsertResult> results = Database.upsert(records, Session_Recharge__c.Session_Id__c, false, AccessLevel.SYSTEM_MODE);
         for (Integer i = 0; i < results.size(); i++) {
             Database.UpsertResult result = results[i];
             List<Borne_Telemetrie__e> events = eventsBySession.get(keys[i]);
@@ -453,7 +456,7 @@ public without sharing class BorneTelemetrieHandler {
         if (updates.isEmpty()) {
             return;
         }
-        List<Database.SaveResult> results = Database.update(updates, false);
+        List<Database.SaveResult> results = Database.update(updates, false, AccessLevel.SYSTEM_MODE);
         for (Integer i = 0; i < results.size(); i++) {
             if (results[i].isSuccess()) {
                 continue;
