@@ -84,7 +84,7 @@ public without sharing class IntegrationLogger {
         }
         Integer saved = 0;
         try {
-            for (Database.SaveResult result : Database.insert(logs, false)) {
+            for (Database.SaveResult result : Database.insert(logs, false, AccessLevel.SYSTEM_MODE)) {
                 if (result.isSuccess()) {
                     saved++;
                 } else {

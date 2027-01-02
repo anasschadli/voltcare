@@ -14,8 +14,8 @@ private class BorneTelemetrieHandlerTest {
             Code_Station__c = 'ST-RABAT-01',
             Secteur__c = 'Rabat Agdal'
         );
-        insert new List<Station__c>{ marrakech, rabat };
-        insert new List<Borne__c>{ newBorne('BORNE-001', marrakech.Id), newBorne('BORNE-002', rabat.Id) };
+        insert as system new List<Station__c>{ marrakech, rabat };
+        insert as system new List<Borne__c>{ newBorne('BORNE-001', marrakech.Id), newBorne('BORNE-002', rabat.Id) };
     }
 
     private static Borne__c newBorne(String code, Id stationId) {
@@ -111,12 +111,13 @@ private class BorneTelemetrieHandlerTest {
                 Nb_Sessions_Total__c
             FROM Borne__c
             WHERE Code_Borne__c = :code
+            WITH SYSTEM_MODE
         ];
     }
 
     private static List<String> logCodes() {
         List<String> codes = new List<String>();
-        for (Integration_Log__c log : [SELECT Code__c FROM Integration_Log__c ORDER BY Code__c]) {
+        for (Integration_Log__c log : [SELECT Code__c FROM Integration_Log__c WITH SYSTEM_MODE ORDER BY Code__c]) {
             codes.add(log.Code__c);
         }
         return codes;
@@ -140,7 +141,7 @@ private class BorneTelemetrieHandlerTest {
         System.assertEquals('Disponible', repaired.Statut__c);
         System.assertEquals(null, repaired.Code_Erreur__c, 'A status without error code clears it');
         System.assertEquals(T0, repaired.Derniere_Panne__c, 'The last fault date stays');
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -178,6 +179,7 @@ private class BorneTelemetrieHandlerTest {
         List<Mesure_Borne__c> rows = [
             SELECT Message_Id__c, Statut__c, Tension_V__c, Compteur_Energie_kWh__c, Serie_Erreurs__c, Borne__r.Code_Borne__c
             FROM Mesure_Borne__c
+            WITH SYSTEM_MODE
         ];
         System.assertEquals(1, rows.size());
         System.assertEquals('uuid-1', rows[0].Message_Id__c);
@@ -185,7 +187,7 @@ private class BorneTelemetrieHandlerTest {
         System.assertEquals(229.5, rows[0].Tension_V__c);
         System.assertEquals(1520.125, rows[0].Compteur_Energie_kWh__c);
         System.assertEquals('BORNE-001', rows[0].Borne__r.Code_Borne__c);
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -211,7 +213,7 @@ private class BorneTelemetrieHandlerTest {
         System.assertEquals(null, healthy.Derniere_Erreur__c);
         System.assertEquals(null, healthy.Dernier_Avertissement__c);
         System.assertEquals(null, healthy.Derniere_Panne__c);
-        System.assertEquals(3, [SELECT COUNT() FROM Mesure_Borne__c]);
+        System.assertEquals(3, [SELECT COUNT() FROM Mesure_Borne__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -236,8 +238,8 @@ private class BorneTelemetrieHandlerTest {
         publish(events);
         Test.stopTest();
 
-        System.assertEquals(200, [SELECT COUNT() FROM Mesure_Borne__c]);
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(200, [SELECT COUNT() FROM Mesure_Borne__c WITH SYSTEM_MODE]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     // ---- SESSION_DEBUT / SESSION_FIN ----
@@ -258,6 +260,7 @@ private class BorneTelemetrieHandlerTest {
         Session_Recharge__c row = [
             SELECT Debut__c, Fin__c, Energie_kWh__c, Duree_Min__c, Borne__r.Code_Borne__c
             FROM Session_Recharge__c
+            WITH SYSTEM_MODE
         ];
         System.assertEquals(T0, row.Debut__c);
         System.assertEquals(T0.addMinutes(90), row.Fin__c);
@@ -271,14 +274,14 @@ private class BorneTelemetrieHandlerTest {
     static void anEndBeforeItsStartStillMakesOneSession() {
         Test.startTest();
         publish(new List<Borne_Telemetrie__e>{ session('SESSION_FIN', 'BORNE-002', 'S-1', T0.addMinutes(90)) });
-        Session_Recharge__c fromEnd = [SELECT Debut__c, Fin__c FROM Session_Recharge__c];
+        Session_Recharge__c fromEnd = [SELECT Debut__c, Fin__c FROM Session_Recharge__c WITH SYSTEM_MODE];
         publish(new List<Borne_Telemetrie__e>{ session('SESSION_DEBUT', 'BORNE-002', 'S-1', T0.addMinutes(1)) });
         Test.stopTest();
 
         System.assertEquals(T0, fromEnd.Debut__c, 'Start = end minus the 90 min duration');
         System.assertEquals(T0.addMinutes(90), fromEnd.Fin__c);
 
-        Session_Recharge__c row = [SELECT Debut__c, Fin__c FROM Session_Recharge__c];
+        Session_Recharge__c row = [SELECT Debut__c, Fin__c FROM Session_Recharge__c WITH SYSTEM_MODE];
         System.assertEquals(T0.addMinutes(1), row.Debut__c, 'The real start replaces the estimate');
         System.assertEquals(T0.addMinutes(90), row.Fin__c);
         System.assertEquals(1, reload('BORNE-002').Nb_Sessions_Total__c.intValue());
@@ -295,7 +298,7 @@ private class BorneTelemetrieHandlerTest {
         );
         Test.stopTest();
 
-        Session_Recharge__c row = [SELECT Debut__c, Fin__c FROM Session_Recharge__c];
+        Session_Recharge__c row = [SELECT Debut__c, Fin__c FROM Session_Recharge__c WITH SYSTEM_MODE];
         System.assertEquals(T0, row.Debut__c);
         System.assertEquals(T0.addMinutes(90), row.Fin__c);
         System.assertEquals(1, reload('BORNE-001').Nb_Sessions_Total__c.intValue());
@@ -337,7 +340,7 @@ private class BorneTelemetrieHandlerTest {
         );
         Test.stopTest();
 
-        System.assertEquals(1, [SELECT COUNT() FROM Mesure_Borne__c], 'The good event still goes through');
+        System.assertEquals(1, [SELECT COUNT() FROM Mesure_Borne__c WITH SYSTEM_MODE], 'The good event still goes through');
         System.assertEquals(
             new List<String>{
                 'BORNE_INCONNUE',
@@ -357,10 +360,11 @@ private class BorneTelemetrieHandlerTest {
             SELECT Sens__c, Integration__c, Reference__c, Borne__c, Message__c
             FROM Integration_Log__c
             WHERE Reference__c = 'uuid-9'
+            WITH SYSTEM_MODE
         ];
         System.assertEquals('Entrant', missingLog.Sens__c);
         System.assertEquals('Platform Event', missingLog.Integration__c);
-        System.assertEquals([SELECT Id FROM Borne__c WHERE Code_Borne__c = 'BORNE-001'].Id, missingLog.Borne__c);
+        System.assertEquals([SELECT Id FROM Borne__c WHERE Code_Borne__c = 'BORNE-001' WITH SYSTEM_MODE].Id, missingLog.Borne__c);
         System.assert(missingLog.Message__c.contains('Tension_V__c'), missingLog.Message__c);
 
         Borne__c untouched = reload('BORNE-001');
@@ -381,8 +385,8 @@ private class BorneTelemetrieHandlerTest {
         BorneTelemetrieHandler.handle(new List<Borne_Telemetrie__e>{ tooHigh, badEnergy, good });
         Test.stopTest();
 
-        System.assertEquals(1, [SELECT COUNT() FROM Mesure_Borne__c]);
-        System.assertEquals(0, [SELECT COUNT() FROM Session_Recharge__c]);
+        System.assertEquals(1, [SELECT COUNT() FROM Mesure_Borne__c WITH SYSTEM_MODE]);
+        System.assertEquals(0, [SELECT COUNT() FROM Session_Recharge__c WITH SYSTEM_MODE]);
         System.assertEquals(new List<String>{ 'ECHEC_MESURE', 'ECHEC_SESSION' }, logCodes());
         System.assertEquals(0, reload('BORNE-001').Nb_Sessions_Total__c.intValue());
     }
@@ -391,7 +395,7 @@ private class BorneTelemetrieHandlerTest {
     static void anEmptyBatchDoesNothing() {
         BorneTelemetrieHandler.handle(null);
         BorneTelemetrieHandler.handle(new List<Borne_Telemetrie__e>());
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
