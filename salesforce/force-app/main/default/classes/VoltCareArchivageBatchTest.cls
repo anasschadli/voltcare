@@ -186,13 +186,16 @@ private class VoltCareArchivageBatchTest {
 
     @IsTest
     static void theJobIsScheduledEveryHour() {
+        // Not the real name: the job may already be scheduled in the org.
+        String nom = VoltCareArchivageJob.NOM + ' (test)';
+
         Test.startTest();
-        Id jobId = VoltCareArchivageJob.planifier();
+        Id jobId = VoltCareArchivageJob.planifier(nom);
         Test.stopTest();
 
         CronTrigger scheduled = [SELECT CronExpression, CronJobDetail.Name FROM CronTrigger WHERE Id = :jobId WITH SYSTEM_MODE];
         System.assertEquals(VoltCareArchivageJob.CRON, scheduled.CronExpression);
-        System.assertEquals(VoltCareArchivageJob.NOM, scheduled.CronJobDetail.Name);
+        System.assertEquals(nom, scheduled.CronJobDetail.Name);
     }
 
     @IsTest
