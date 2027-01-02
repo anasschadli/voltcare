@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Telegram_Chat_Id__c</fullName>
+    <description>Identifiant de la conversation Telegram qui reçoit les alertes de panne (BF-09). Vide : pas d'alerte.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Rempli par la page Alertes Telegram, où chacun connecte son compte.</inlineHelpText>
+    <label>Telegram chat id</label>
+    <length>20</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>ConnexionTelegram</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Responsable réseau (BF-05, BF-07) : lit tout le réseau, voit tous les tickets et les affecte, choisit le technicien de chaque station, consulte le tableau de bord. Pas d'accès au journal d'intégration.</description>
     <fieldPermissions>
         <editable>false</editable>
@@ -133,6 +137,10 @@
         <object>Station__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
+    <tabSettings>
+        <tab>Alertes_Telegram</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
     <userPermissions>
         <enabled>true</enabled>
         <name>RunReports</name>

@@ -1,7 +1,12 @@
 /**
- * Puts a borne back to "Disponible" when its Case closes (ENSA-28).
- * All the work is in MaintenanceService.
+ * - New Case: Telegram alert when it is a fault (BF-09). See AlerteTelegram.
+ * - Closed Case: puts its borne back to "Disponible" (ENSA-28). See
+ *   MaintenanceService.
  */
-trigger CaseTrigger on Case(after update) {
-    MaintenanceService.closeCases(Trigger.new, Trigger.oldMap);
+trigger CaseTrigger on Case(after insert, after update) {
+    if (Trigger.isInsert) {
+        AlerteTelegram.planifier(Trigger.new);
+    } else {
+        MaintenanceService.closeCases(Trigger.new, Trigger.oldMap);
+    }
 }

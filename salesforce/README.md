@@ -154,6 +154,39 @@ never blocks the save: it writes an `Integration_Log__c` row with integration
 The threshold is written only in the `Risque_Eleve__c` formula. To change it
 (for example to 70 or more), edit that formula; the code reads it back.
 
+## Telegram alerts (BF-09, ENSA-39)
+
+When a `Panne` Case is created, `CaseTrigger` starts the `AlerteTelegram` job.
+It messages the Case owner (or the members of the queue) and the network
+managers (`VoltCare_Responsable_Reseau`). Only active users with a
+`Telegram_Chat_Id__c` get a message. A failure writes an `Integration_Log__c`
+row with integration `Telegram`; the Case is kept.
+
+Setup, once per org:
+
+1. In Telegram, create a bot with @BotFather and keep its token private.
+2. In Setup > Named Credentials, open the arrow next to New and pick
+   **New Legacy** (the plain New form asks for an External Credential):
+   - Label and Name: `VoltCare_Telegram`
+   - URL: `https://api.telegram.org/bot<token>`, with no `/` at the end
+   - Identity Type: Anonymous; Authentication Protocol: No Authentication
+   - Generate Authorization Header: unchecked
+
+   Telegram wants the token in the URL, so don't retrieve this Named
+   Credential into the repo.
+
+Then each person connects their own account, once, on the **Alertes Telegram**
+page (App Launcher): open the bot, press Start, come back and click Vérifier.
+The link carries a one-time code, which is how we know who wrote to the bot.
+Telegram keeps unread messages for 24 hours, so verify the same day. The same
+page sends a test message and disconnects.
+
+The `alertesTelegram` component can also go on a home or app page, with the
+option to hide it once the user is connected.
+
+Don't set a webhook on the bot: Telegram then refuses `getUpdates`, which the
+page needs.
+
 ## Hourly archive and purge (ENSA-38)
 
 The Developer Edition has 5 MB of data storage, so old rows move to files

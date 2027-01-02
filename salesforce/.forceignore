@@ -12,3 +12,6 @@ package.xml
 **/__tests__/**
 
 node_modules/
+
+# Its URL holds the Telegram bot token (BF-09)
+**/VoltCare_Telegram.namedCredential-meta.xml

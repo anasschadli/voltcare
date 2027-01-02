@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>ConnexionTelegram</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Technicien (BF-05, BF-06) : lit les stations, bornes, mesures et sessions, lit et met à jour ses tickets (Case). Pas d'accès au journal d'intégration. L'accès à l'application mobile vient du profil standard.</description>
     <fieldPermissions>
         <editable>false</editable>
@@ -133,4 +137,8 @@
         <object>Station__c</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
+    <tabSettings>
+        <tab>Alertes_Telegram</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
 </PermissionSet>
