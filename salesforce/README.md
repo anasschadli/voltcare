@@ -154,6 +154,28 @@ never blocks the save: it writes an `Integration_Log__c` row with integration
 The threshold is written only in the `Risque_Eleve__c` formula. To change it
 (for example to 70 or more), edit that formula; the code reads it back.
 
+## Telegram alerts (BF-09, ENSA-39)
+
+When a `Panne` Case is created, `CaseTrigger` starts the `AlerteTelegram` job.
+It messages the Case owner (or the members of the queue) and the network
+managers (`VoltCare_Responsable_Reseau`). Only active users with a
+`Telegram_Chat_Id__c` get a message. A failure writes an `Integration_Log__c`
+row with integration `Telegram`; the Case is kept.
+
+Setup, once per org:
+
+1. In Telegram, create a bot with @BotFather and keep its token private.
+2. In Setup > Named Credentials, create one named `VoltCare_Telegram`, without
+   authentication, whose URL is `https://api.telegram.org/bot<token>`.
+   Telegram wants the token in the URL, so don't retrieve this Named
+   Credential into the repo.
+3. Each person writes to the bot once, then an admin fills in their chat id:
+
+   ```bash
+   sf data update record --sobject User --where "Username='tech@example.com'" \
+     --values "Telegram_Chat_Id__c=123456789"
+   ```
+
 ## Hourly archive and purge (ENSA-38)
 
 The Developer Edition has 5 MB of data storage, so old rows move to files
