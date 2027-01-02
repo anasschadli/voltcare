@@ -162,7 +162,10 @@ notification (desktop and mobile, opens the Case) and an email. Cases in the
 maintenance queue send nothing here, and nor does taking a Case yourself. A
 failure writes an `Integration_Log__c` row with integration `Maintenance`.
 
-Emails need Setup > Deliverability > Access level set to "All email".
+Known limit: in the dev org, Salesforce accepts the emails but they don't
+arrive, and nothing is logged. The Salesforce notification is the one to rely
+on. To fix the emails, try sending from a verified Organization-Wide Address,
+and look at Setup > Email Log Files.
 
 ## Telegram alerts (BF-09, ENSA-39)
 
