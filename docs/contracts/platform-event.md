@@ -15,7 +15,7 @@ Platform Event Salesforce déjà déployé pour ENSA-15/ENSA-18.
 | topic `.../statut` | `STATUT` | Met à jour `Borne__c.Statut__c` et `Code_Erreur__c` ; `Hors service` met à jour `Derniere_Panne__c`. Le Case de panne est créé par `BorneTrigger` / `MaintenanceService` (ENSA-25). |
 | topic `.../mesures` | `MESURE` | Insère un `Mesure_Borne__c` (dédupliqué sur `Message_Id__c`) et met à jour les dates d'erreur, d'avertissement et de panne. |
 | topic `.../sessions`, `event: "start"` | `SESSION_DEBUT` | Upsert de `Session_Recharge__c` sur `Session_Id__c` ; remplit `Debut__c`. Une nouvelle session ajoute 1 à `Nb_Sessions_Total__c`. |
-| topic `.../sessions`, `event: "end"` | `SESSION_FIN` | Upsert de `Session_Recharge__c` sur `Session_Id__c` ; remplit `Fin__c`, `Duree_Min__c` et `Energie_kWh__c`. |
+| topic `.../sessions`, `event: "end"` | `SESSION_FIN` | Upsert de `Session_Recharge__c` sur `Session_Id__c` ; remplit `Fin__c` et `Energie_kWh__c`. `Duree_Min__c` est calculé par formule ; sans `SESSION_DEBUT`, le handler reconstruit `Debut__c` à partir de `Duree_Session_Min__c`. |
 
 Les événements d'un même lot sont appliqués dans l'ordre de `Horodatage__c`.
 Un événement invalide est ignoré et journalisé dans `Integration_Log__c` ; les
@@ -54,8 +54,8 @@ Champs de session (`SESSION_DEBUT` / `SESSION_FIN`) :
 | Champ Platform Event | Type | Champ MQTT | Règle |
 | --- | --- | --- | --- |
 | `Session_Id__c` | Text(40) | `session_id` | Requis sur `SESSION_DEBUT` et `SESSION_FIN` |
-| `Energie_Session_kWh__c` | Number(8,3) | `energy_session_kwh` | Requis sur `SESSION_FIN` |
-| `Duree_Session_Min__c` | Number(6,2) | `session_duration_min` | Requis sur `SESSION_FIN` |
+| `Energie_Session_kWh__c` | Number(8,3) | `energie_session_kwh` | Requis sur `SESSION_FIN` |
+| `Duree_Session_Min__c` | Number(6,2) | `session_duration_min` | Requis par le contrat sur `SESSION_FIN` ; sert à reconstruire le début si `SESSION_DEBUT` manque |
 | `Id_Tag__c` | Text(40) | `id_tag` | Vide si `null` ; réservé au portail (BF-08) |
 
 Champs envoyés par type :
