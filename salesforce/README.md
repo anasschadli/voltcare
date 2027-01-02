@@ -154,6 +154,51 @@ never blocks the save: it writes an `Integration_Log__c` row with integration
 The threshold is written only in the `Risque_Eleve__c` formula. To change it
 (for example to 70 or more), edit that formula; the code reads it back.
 
+## Hourly archive and purge (ENSA-38)
+
+The Developer Edition has 5 MB of data storage, so old rows move to files
+(20 MB of file storage, counted apart). `classes/VoltCareArchivageJob` starts
+`classes/VoltCareArchivageBatch` every hour at minute 5, one station at a
+time:
+
+| What | Kept in the org | Archived, then deleted |
+| --- | --- | --- |
+| `Mesure_Borne__c` | The last 24 h, and always the 97 latest of each borne (the AI window) | The rest |
+| `Session_Recharge__c` | Open sessions and those that ended in the last 2 days | Sessions that ended more than 2 days ago |
+
+Each run writes one file per station, named like
+`archive_ST-MARRAKECH-01_2027-01-02_13h.zip`, in the station's Files related
+list (add that related list to the station page layout if it isn't
+there). Inside is one JSON document with `mesures` and `sessions`. The rows
+are then deleted and emptied from the Recycle Bin. If the file can't be
+saved, nothing is deleted and an `Integration_Log__c` row is written
+(integration `Archivage`). At most 4,000 readings and 500 sessions per
+station per run; a bigger backlog clears over the next runs.
+
+First deploy, in this order:
+
+```bash
+# 1. Check zip support. If this fails to compile, delete
+#    classes/VoltCareArchiveurZip* : the job then writes plain .json files.
+sf apex run --file scripts/apex/verifier-compression.apex
+
+# 2. Deploy, then schedule the job once
+sf project deploy start
+sf apex run --file scripts/apex/planifier-archivage.apex
+
+# Run it now instead of waiting for minute 5
+sf apex run --file scripts/apex/archiver-maintenant.apex
+```
+
+Also delete the Developer Edition's sample records (accounts, contacts,
+opportunities) to keep room under 5 MB, and check Setup > Storage Usage.
+
+While the job is scheduled, Salesforce refuses to deploy a new version of
+its classes. Either delete the job in Setup > Scheduled Jobs, deploy, and
+schedule it again, or turn on "Allow deployments of components when
+corresponding Apex jobs are pending or in progress" in Setup > Deployment
+Settings.
+
 ## Secrets
 
 No keys or tokens in this folder. Calls to the AI API and to Telegram go

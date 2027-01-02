@@ -19,6 +19,7 @@ public without sharing class IntegrationLogger {
     public static final String INTEGRATION_API_IA = 'API IA';
     public static final String INTEGRATION_TELEGRAM = 'Telegram';
     public static final String INTEGRATION_MAINTENANCE = 'Maintenance';
+    public static final String INTEGRATION_ARCHIVAGE = 'Archivage';
 
     private static final Integer MAX_CODE = 40;
     private static final Integer MAX_REFERENCE = 36;

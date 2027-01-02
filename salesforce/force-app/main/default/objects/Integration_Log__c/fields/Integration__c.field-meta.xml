@@ -28,6 +28,11 @@
                 <default>false</default>
                 <label>Maintenance</label>
             </value>
+            <value>
+                <fullName>Archivage</fullName>
+                <default>false</default>
+                <label>Archivage</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
