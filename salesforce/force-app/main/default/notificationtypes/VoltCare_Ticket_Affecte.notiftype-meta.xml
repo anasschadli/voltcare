@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomNotificationType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customNotifTypeName>VoltCare_Ticket_Affecte</customNotifTypeName>
+    <description>Ticket affecté à un technicien (ENSA-29).</description>
+    <desktop>true</desktop>
+    <masterLabel>VoltCare - Ticket affecté</masterLabel>
+    <mobile>true</mobile>
+</CustomNotificationType>
