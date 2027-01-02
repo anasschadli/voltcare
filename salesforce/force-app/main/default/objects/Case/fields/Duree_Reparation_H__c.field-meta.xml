@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Duree_Reparation_H__c</fullName>
+    <description>Calculé : heures entre la création et la clôture. Vide tant que le ticket est ouvert (BF-07).</description>
+    <formula>IF(IsClosed, (ClosedDate - CreatedDate) * 24, NULL)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <label>Durée de réparation (h)</label>
+    <precision>18</precision>
+    <scale>1</scale>
+    <type>Number</type>
+</CustomField>

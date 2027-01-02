@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Date_Installation__c</fullName>
+    <description>Salesforce en déduit install_age_days pour l'API IA.</description>
+    <label>Date d'installation</label>
+    <required>true</required>
+    <type>Date</type>
+</CustomField>

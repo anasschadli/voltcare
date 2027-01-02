@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Energie_kWh__c</fullName>
+    <description>Rempli à la fin. MQTT : energie_session_kwh.</description>
+    <label>Énergie (kWh)</label>
+    <precision>8</precision>
+    <required>false</required>
+    <scale>3</scale>
+    <type>Number</type>
+</CustomField>

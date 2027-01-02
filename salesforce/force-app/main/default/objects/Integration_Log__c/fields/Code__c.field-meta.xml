@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Code__c</fullName>
+    <description>Code du contrat (ex. FENETRE_INCOMPLETE, CLE_API_INVALIDE) ou code HTTP.</description>
+    <label>Code</label>
+    <length>40</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

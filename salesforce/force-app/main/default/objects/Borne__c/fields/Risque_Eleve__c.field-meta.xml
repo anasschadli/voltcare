@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Risque_Eleve__c</fullName>
+    <description>Vrai si le score dépasse 70. Le seuil est écrit ici ; le Flow du Case réutilise ce champ.</description>
+    <formula>Score_Risque__c &gt; 70</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Risque élevé</label>
+    <type>Checkbox</type>
+</CustomField>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Borne__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Borne concernée par le ticket. Obligatoire pour les tickets VoltCare (contrôlé par le Flow, pas par le champ).</description>
+    <label>Borne</label>
+    <referenceTo>Borne__c</referenceTo>
+    <relationshipLabel>Tickets</relationshipLabel>
+    <relationshipName>Tickets</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

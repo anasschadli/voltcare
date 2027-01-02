@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Borne__c</fullName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <description>Lookup obligatoire (pas master-detail) pour garder un partage propre au portail (BF-08).</description>
+    <label>Borne</label>
+    <referenceTo>Borne__c</referenceTo>
+    <relationshipLabel>Sessions de recharge</relationshipLabel>
+    <relationshipName>Sessions</relationshipName>
+    <required>true</required>
+    <type>Lookup</type>
+</CustomField>

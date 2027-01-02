@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Dernier_Avertissement__c</fullName>
+    <description>Dernière mesure avec un code d'erreur sans être Hors service. API IA : dernier_avertissement_at.</description>
+    <label>Dernier avertissement</label>
+    <required>false</required>
+    <type>DateTime</type>
+</CustomField>

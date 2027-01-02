@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Message_Id__c</fullName>
+    <caseSensitive>false</caseSensitive>
+    <description>message_id MQTT. Clé de l'upsert : un doublon QoS 1 ne crée pas de deuxième ligne.</description>
+    <externalId>true</externalId>
+    <label>Message Id</label>
+    <length>36</length>
+    <required>true</required>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>
