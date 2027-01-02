@@ -1,0 +1,10 @@
+{
+  "schema": "voltcare.session/1",
+  "message_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+  "station_id": "ST-MARRAKECH-01",
+  "borne_id": "BORNE-001",
+  "timestamp": "2026-10-13T09:00:00Z",
+  "event": "start",
+  "session_id": "BORNE-001-20261013T090000Z",
+  "id_tag": null
+}

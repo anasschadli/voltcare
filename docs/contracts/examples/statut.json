@@ -1,0 +1,10 @@
+{
+  "schema": "voltcare.statut/1",
+  "message_id": "3f0f9f5e-6d0a-4e3e-9f1a-1b2c3d4e5f60",
+  "station_id": "ST-MARRAKECH-01",
+  "borne_id": "BORNE-001",
+  "timestamp": "2026-10-13T10:00:00Z",
+  "status": "Hors service",
+  "previous_status": "En charge",
+  "error_code": "E01"
+}
