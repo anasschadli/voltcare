@@ -22,6 +22,7 @@ private class IntegrationLoggerTest {
         Integration_Log__c log = [
             SELECT Sens__c, Integration__c, Code__c, Reference__c, Message__c
             FROM Integration_Log__c
+            WITH SYSTEM_MODE
         ];
         System.assertEquals('Entrant', log.Sens__c);
         System.assertEquals('Platform Event', log.Integration__c);
@@ -37,7 +38,7 @@ private class IntegrationLoggerTest {
             Code_Station__c = 'ST-TEST-01',
             Secteur__c = 'Marrakech Gueliz'
         );
-        insert station;
+        insert as system station;
         Borne__c borne = new Borne__c(
             Name = 'BORNE-001',
             Code_Borne__c = 'BORNE-001',
@@ -48,7 +49,7 @@ private class IntegrationLoggerTest {
             Nb_Sessions_Total__c = 0,
             Puissance_Nominale_kW__c = 22
         );
-        insert borne;
+        insert as system borne;
 
         String longReference = 'r'.repeat(50);
         Integer saved = IntegrationLogger.save(
@@ -64,7 +65,7 @@ private class IntegrationLoggerTest {
         );
 
         System.assertEquals(1, saved);
-        Integration_Log__c log = [SELECT Sens__c, Code__c, Reference__c, Borne__c, Message__c FROM Integration_Log__c];
+        Integration_Log__c log = [SELECT Sens__c, Code__c, Reference__c, Borne__c, Message__c FROM Integration_Log__c WITH SYSTEM_MODE];
         System.assertEquals('Sortant', log.Sens__c);
         System.assertEquals(borne.Id, log.Borne__c);
         System.assertEquals(40, log.Code__c.length());
@@ -81,7 +82,7 @@ private class IntegrationLoggerTest {
         Integer saved = IntegrationLogger.flush();
 
         System.assertEquals(0, saved);
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
         System.assertEquals(0, IntegrationLogger.flush());
         System.assertEquals(0, IntegrationLogger.save(null));
     }
