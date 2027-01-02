@@ -127,7 +127,7 @@ Champs supplémentaires pour `event: "end"` :
 | Champ | Type | Requis | Description |
 | --- | --- | --- | --- |
 | `session_duration_min` | number | oui | Durée de la session en minutes |
-| `energy_session_kwh` | number | oui | Énergie délivrée pendant la session |
+| `energie_session_kwh` | number | oui | Énergie délivrée pendant la session |
 
 Exemples : [`examples/session-debut.json`](examples/session-debut.json) et
 [`examples/session-fin.json`](examples/session-fin.json).
