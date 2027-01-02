@@ -1,0 +1,48 @@
+@startuml 05-acteurs-systeme
+!include _style.iuml
+title Cas d'utilisation : acteurs système (bornes, service IA, planificateur)
+
+actor "Bornes simulées\n(via passerelle MQTT)" <<système>> as bornes
+actor "Planificateur\nSalesforce" <<temps>> as horloge
+actor "Service IA\n(API FastAPI)" <<système>> as ia
+actor "Technicien" as tech
+actor "Bot Telegram" <<système>> as telegram
+
+rectangle "VoltCare : intégration et maintenance automatique" {
+  usecase "UC-23 Mettre à jour le statut\nd'une borne (BF-03)" as UC23
+  usecase "UC-24 Enregistrer une session\nde recharge (BF-02, BF-03)" as UC24
+  usecase "UC-25 Enregistrer les mesures\npar lots (BF-03, ENSA-17)" as UC25
+  usecase "UC-29 Calculer le score de risque\nde chaque borne (BF-04)" as UC29
+  usecase "UC-30 Purger et archiver\nles anciennes données (ENSA-38)" as UC30
+  usecase "UC-26 Créer un ticket\nde maintenance (BF-05)" as UC26
+  usecase "UC-27 Vérifier qu'aucun ticket\nn'est déjà ouvert (ENSA-27)" as UC27
+  usecase "UC-28 Affecter le ticket au\ntechnicien de la station (BF-05)" as UC28
+  usecase "UC-10 Être alerté d'une panne\n(notification ENSA-29, Telegram BF-09)" as UC10
+}
+
+bornes -- UC23
+bornes -- UC24
+bornes -- UC25
+horloge -- UC29
+horloge -- UC30
+
+UC26 ..> UC23 : <<extend>>\n[Hors service\nou code d'erreur]
+UC26 ..> UC29 : <<extend>>\n[score > 70]
+UC26 ..> UC27 : <<include>>
+UC26 ..> UC28 : <<include>>
+UC28 ..> UC10 : <<include>>
+
+UC29 -- ia
+UC10 -- tech
+UC10 -- telegram
+
+legend right
+  <b>UC-28</b> : technicien de la station (Technicien__c) ;
+  sans technicien, file d'attente du responsable réseau.
+  <b>UC-30</b> : chaque heure, mesures de plus de 24 h et sessions
+  terminées depuis plus de 2 jours archivées en JSON zippé
+  sur la station, puis supprimées.
+  Vert : acteur système ou temporel. Tous ces cas sont
+  indispensables (M), sauf l'alerte Telegram (S).
+endlegend
+@enduml

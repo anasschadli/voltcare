@@ -1,0 +1,30 @@
+' Style commun aux diagrammes de cas d'utilisation VoltCare
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam ArrowColor #555555
+skinparam ActorBorderColor #1F4E79
+skinparam ActorBackgroundColor #DDEBF7
+skinparam UsecaseBorderColor #1F4E79
+skinparam UsecaseBackgroundColor #F2F8FD
+skinparam RectangleBorderColor #1F4E79
+skinparam RectangleFontStyle bold
+skinparam NoteBackgroundColor #FFF9E6
+skinparam NoteBorderColor #C9A227
+skinparam usecase {
+  BackgroundColor<<souhaité>> #FFF2CC
+  BorderColor<<souhaité>> #B8860B
+  BackgroundColor<<bonus>> #EDE7F6
+  BorderColor<<bonus>> #6A4C93
+  BackgroundColor<<optionnel>> #EEEEEE
+  BorderColor<<optionnel>> #888888
+}
+skinparam actor {
+  BackgroundColor<<système>> #E2F0D9
+  BorderColor<<système>> #38761D
+  BackgroundColor<<temps>> #E2F0D9
+  BorderColor<<temps>> #38761D
+}

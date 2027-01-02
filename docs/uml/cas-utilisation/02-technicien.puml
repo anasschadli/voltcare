@@ -1,0 +1,36 @@
+@startuml 02-technicien
+!include _style.iuml
+title Cas d'utilisation : technicien (application mobile Salesforce)
+
+actor "Technicien" as tech
+actor "Bot Telegram" <<système>> as telegram
+
+rectangle "VoltCare : maintenance" {
+  usecase "UC-06 Consulter\nses tickets (BF-06)" as UC06
+  usecase "UC-07 Mettre à jour\nl'intervention (BF-06)" as UC07
+  usecase "UC-08 Clôturer\nl'intervention (BF-06)" as UC08
+  usecase "UC-09 Remettre la borne\nen Disponible (BF-06)" as UC09
+  usecase "UC-10 Être alerté d'une panne\n(notification ENSA-29, Telegram BF-09)" as UC10
+  usecase "UC-11 Consulter le résumé IA\nde l'historique d'une borne\n(BF-11)" as UC11 <<bonus>>
+}
+
+tech -- UC10
+tech -- UC06
+tech -- UC07
+tech -- UC08
+
+UC08 ..> UC09 : <<include>>
+UC11 .[norank].> UC06 : <<extend>>
+UC06 -[hidden]- UC11
+UC10 -- telegram
+
+note right of UC09
+  Automatique à la clôture
+  du Case (ENSA-28).
+end note
+
+legend right
+  Blanc : indispensable (M)   Violet : bonus (C)
+  L'alerte Telegram est souhaitée (S).
+endlegend
+@enduml

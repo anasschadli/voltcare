@@ -1,0 +1,36 @@
+@startuml 03-responsable-reseau
+!include _style.iuml
+title Cas d'utilisation : responsable réseau (Salesforce Lightning)
+
+actor "Responsable réseau" as resp
+actor "Bot Telegram" <<système>> as telegram
+
+rectangle "VoltCare : pilotage" {
+  usecase "UC-12 Consulter le\ntableau de bord (BF-07)" as UC12
+  usecase "UC-13 Suivre les bornes\nà risque (BF-04, BF-07)" as UC13
+  usecase "UC-14 Suivre les pannes\net les tickets (BF-05, BF-07)" as UC14
+  usecase "UC-15 Affecter un technicien\nà une station (BF-05)" as UC15
+  usecase "UC-16 Réaffecter\nun ticket (BF-05)" as UC16
+  usecase "UC-10 Être alerté d'une panne\n(notification ENSA-29, Telegram BF-09)" as UC10
+  usecase "UC-17 Consulter les archives\nd'une station (ENSA-38)" as UC17 <<optionnel>>
+}
+
+resp -- UC12
+resp -- UC13
+resp -- UC14
+resp -- UC15
+resp -- UC10
+resp -- UC17
+
+UC16 .[norank].> UC14 : <<extend>>
+UC14 -[hidden]- UC16
+UC10 -- telegram
+
+legend right
+  <b>UC-12</b> : taux d'occupation, énergie délivrée, nombre de pannes,
+  bornes à risque, délai moyen de réparation.
+  <b>UC-15</b> : champ Technicien__c de la station ; les nouveaux
+  tickets de la station vont à ce technicien.
+  Blanc : indispensable (M). Gris : optionnel, hors cahier des charges.
+endlegend
+@enduml
