@@ -1,0 +1,12 @@
+{
+  "schema": "voltcare.session/1",
+  "message_id": "7c8d9e0f-1a2b-4c3d-9e4f-5a6b7c8d9e0f",
+  "station_id": "ST-MARRAKECH-01",
+  "borne_id": "BORNE-001",
+  "timestamp": "2026-10-13T09:45:00Z",
+  "event": "end",
+  "session_id": "BORNE-001-20261013T090000Z",
+  "id_tag": null,
+  "session_duration_min": 45.0,
+  "energy_session_kwh": 5.52
+}

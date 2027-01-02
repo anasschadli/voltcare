@@ -1,0 +1,17 @@
+{
+  "schema": "voltcare.mesure/1",
+  "message_id": "6b3c9c2a-4d8e-4a51-9c7d-2f1e0a9b8c71",
+  "station_id": "ST-MARRAKECH-01",
+  "borne_id": "BORNE-001",
+  "timestamp": "2026-10-13T09:45:00Z",
+  "status": "En charge",
+  "session_duration_min": 20.0,
+  "energy_register_kwh": 1234.567,
+  "power_kw": 7.36,
+  "voltage_v": 688.4,
+  "current_a": 10.67,
+  "temperature_c": 62.3,
+  "soc_pct": 41.0,
+  "error_code": "E01",
+  "error_streak": 2
+}
