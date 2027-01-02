@@ -17,6 +17,12 @@ public without sharing class VoltCareArchivageJob implements Schedulable {
 
     /** Schedules the job and returns its CronTrigger Id. */
     public static Id planifier() {
-        return System.schedule(NOM, CRON, new VoltCareArchivageJob());
+        return planifier(NOM);
+    }
+
+    /** Tests pass their own name: Salesforce refuses two jobs with the same one. */
+    @TestVisible
+    private static Id planifier(String nom) {
+        return System.schedule(nom, CRON, new VoltCareArchivageJob());
     }
 }
