@@ -154,6 +154,19 @@ never blocks the save: it writes an `Integration_Log__c` row with integration
 The threshold is written only in the `Risque_Eleve__c` formula. To change it
 (for example to 70 or more), edit that formula; the code reads it back.
 
+## Technician notifications (ENSA-29)
+
+When a borne's Case is created with a technician as owner, or reassigned to
+another user, `NotificationTechnicien` sends that user a Salesforce
+notification (desktop and mobile, opens the Case) and an email. Cases in the
+maintenance queue send nothing here, and nor does taking a Case yourself. A
+failure writes an `Integration_Log__c` row with integration `Maintenance`.
+
+Known limit: in the dev org, Salesforce accepts the emails but they don't
+arrive, and nothing is logged. The Salesforce notification is the one to rely
+on. To fix the emails, try sending from a verified Organization-Wide Address,
+and look at Setup > Email Log Files.
+
 ## Telegram alerts (BF-09, ENSA-39)
 
 When a `Panne` Case is created, `CaseTrigger` starts the `AlerteTelegram` job.
