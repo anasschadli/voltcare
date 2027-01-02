@@ -1,0 +1,38 @@
+@startuml 01-client-conducteur
+!include _style.iuml
+title Cas d'utilisation : client conducteur (portail Experience Cloud)
+
+actor "Client conducteur" as client
+actor "Stripe (mode test)" <<système>> as stripe
+
+rectangle "VoltCare : portail client" {
+  usecase "UC-01 Trouver une borne\ndisponible sur la carte\n(BF-08)" as UC01 <<souhaité>>
+  usecase "UC-02 Consulter l'historique\nde ses recharges (BF-08)" as UC02 <<souhaité>>
+  usecase "UC-03 Signaler un problème\nsur une borne (BF-08)" as UC03 <<souhaité>>
+  usecase "UC-04 Payer une session\nen mode test (BF-10)" as UC04 <<bonus>>
+  usecase "UC-05 S'authentifier\nsur le portail" as UC05 <<souhaité>>
+  usecase "UC-26 Créer un ticket\nde maintenance (BF-05)" as UC26
+}
+
+client -- UC01
+client -- UC02
+client -- UC03
+
+UC02 ..> UC05 : <<include>>
+UC03 ..> UC05 : <<include>>
+UC03 ..> UC26 : <<include>>\n(Type = Signalement client)
+UC04 .[norank].> UC02 : <<extend>>\n[session non payée]
+UC02 -[hidden]- UC04
+UC04 -- stripe
+
+note right of UC01
+  Carte Leaflet + OpenStreetMap,
+  statut de chaque borne en temps réel.
+  Accessible sans compte.
+end note
+
+legend right
+  Jaune : souhaité (S)   Violet : bonus (C)
+  Blanc : indispensable (M)
+endlegend
+@enduml

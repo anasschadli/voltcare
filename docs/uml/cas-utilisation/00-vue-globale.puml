@@ -1,0 +1,71 @@
+@startuml 00-vue-globale
+!include _style.iuml
+title VoltCare : vue globale des cas d'utilisation
+
+actor "Client conducteur" as client
+actor "Technicien" as tech
+actor "Responsable réseau" as resp
+actor "Administrateur" as admin
+
+actor "Bornes simulées\n(via passerelle MQTT)" <<système>> as bornes
+actor "Planificateur\nSalesforce" <<temps>> as horloge
+actor "Service IA" <<système>> as ia
+
+rectangle "VoltCare" {
+  usecase "Trouver une borne disponible\nsur la carte (BF-08)" as G_carte <<souhaité>>
+  usecase "Consulter l'historique\nde ses recharges (BF-08)" as G_histo <<souhaité>>
+  usecase "Payer une session\nvia Stripe en mode test (BF-10)" as G_payer <<bonus>>
+  usecase "Signaler un problème\nsur une borne (BF-08)" as G_signal <<souhaité>>
+
+  usecase "Traiter ses tickets :\nintervenir et clôturer (BF-06)" as G_traiter
+  usecase "Être alerté d'une panne\npar notification ou Telegram (BF-09)" as G_alerte
+  usecase "Créer et affecter un ticket\nde maintenance (BF-05)" as G_ticket
+
+  usecase "Suivre l'activité, les pannes\net les prédictions (BF-07)" as G_dashboard
+  usecase "Affecter les techniciens\naux stations (BF-05)" as G_affecter
+  usecase "Paramétrer profils, règles\net intégrations (§6)" as G_admin
+
+  usecase "Remonter l'état, les sessions\net les mesures des bornes\n(BF-02, BF-03)" as G_remonter
+  usecase "Calculer le score de risque\nde chaque borne (BF-04)" as G_score
+  usecase "Purger et archiver\nles anciennes données (ENSA-38)" as G_purge
+}
+
+' Acteurs humains à gauche
+resp -- G_dashboard
+resp -- G_affecter
+resp -- G_alerte
+tech -- G_alerte
+tech -- G_traiter
+admin -- G_admin
+client -- G_signal
+client -- G_carte
+client -- G_histo
+client -- G_payer
+
+' Placement en colonnes (liens invisibles) : cas déclenchés par un système
+' au centre, acteurs système à droite
+G_admin -[hidden]- G_purge
+G_traiter -[hidden]- G_remonter
+G_remonter -[hidden]- G_ticket
+G_ticket -[hidden]- G_score
+G_score -[hidden]- ia
+
+' Acteurs système à droite
+G_purge -- horloge
+G_score -- horloge
+G_score -- ia
+G_remonter -- bornes
+
+' Relations entre cas
+G_signal .[norank].> G_ticket : <<include>>
+G_ticket .[norank].> G_remonter : <<extend>>\n[Hors service\nou code d'erreur]
+G_ticket .[norank].> G_score : <<extend>>\n[score > 70]
+G_ticket .[norank].> G_alerte : <<include>>
+
+legend right
+  Blanc : indispensable (M)
+  Jaune : souhaité (S)
+  Violet : bonus (C)
+  Vert : acteur système ou temporel
+endlegend
+@enduml

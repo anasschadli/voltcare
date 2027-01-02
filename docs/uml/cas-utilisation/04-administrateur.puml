@@ -1,0 +1,32 @@
+@startuml 04-administrateur
+!include _style.iuml
+title Cas d'utilisation : administrateur (Setup Salesforce)
+
+actor "Administrateur" as admin
+
+rectangle "VoltCare : administration" {
+  usecase "UC-18 Gérer les utilisateurs,\nprofils et Permission Sets\n(§6, ENSA-10)" as UC18
+  usecase "UC-19 Gérer les stations\net les bornes (BF-01)" as UC19
+  usecase "UC-20 Paramétrer les règles\nde maintenance (BF-05)" as UC20
+  usecase "UC-21 Configurer les intégrations\n(Connected App, Named Credentials)\n(§5, §6)" as UC21
+  usecase "UC-22 Consulter le journal\nd'intégration (§6, ENSA-19)" as UC22
+}
+
+admin -- UC18
+admin -- UC19
+admin -- UC20
+admin -- UC21
+admin -- UC22
+
+note right of UC21
+  Passerelle -> Salesforce : OAuth 2.0.
+  Salesforce -> API IA et Telegram :
+  Named Credentials, aucun secret dans le code.
+end note
+
+note right of UC22
+  Objet Integration_Log__c :
+  erreurs des messages entrants
+  et des appels sortants.
+end note
+@enduml
