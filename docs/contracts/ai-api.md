@@ -9,7 +9,7 @@ l'appel Salesforce (ENSA-24).
 
 - **Inférence sans état** : l'API ne stocke rien. Salesforce envoie à chaque
   appel les 24 dernières heures de chaque borne, soit **97 mesures** au pas de
-  15 min, de la plus ancienne à la plus récente. La feature la plus longue
+  15 min, de la plus ancienne à la plus récente. La variable la plus longue
   (`voltage_lag96` / `temp_lag96`) demande 96 mesures avant la mesure
   courante, d'où les 97 points.
 - **`POST /v1/scores`** note **20 bornes au plus** par appel. Au-delà, le
@@ -25,11 +25,11 @@ l'appel Salesforce (ENSA-24).
 - **URL de base** : Render en HTTPS (`https://<service>.onrender.com`), avec
   ngrok en local comme solution de secours ; seule l'URL de la Named
   Credential change.
-- **Versioning** : `/v1` ne change que si le contrat casse. Un nouveau modèle
-  sur les mêmes features change seulement `model_version` (chaîne de
+- **Versionnement** : `/v1` ne change que si le contrat casse. Un nouveau
+  modèle sur les mêmes variables change seulement `model_version` (chaîne de
   version, ex. `1.0.0`).
 
-## Endpoints
+## Points d'accès
 
 ### `GET /v1/health`
 
@@ -61,7 +61,7 @@ Champs de premier niveau :
 
 | Champ | Type | Requis | Description |
 | --- | --- | --- | --- |
-| `request_id` | string (1 à 36) | oui | Identifiant de l'appel, UUID recommandé ; sert à la corrélation et aux logs (`Integration_Log__c.Reference__c` fait 36 caractères) |
+| `request_id` | string (1 à 36) | oui | Identifiant de l'appel, UUID recommandé ; sert à la corrélation et aux journaux (`Integration_Log__c.Reference__c` fait 36 caractères) |
 | `bornes` | array | oui | 1 à 20 objets borne ; au-delà de 20 → `413 LOT_TROP_GRAND` |
 
 Objet borne :
@@ -77,7 +77,7 @@ Objet borne :
 | `derniere_panne_at` | string ISO 8601 UTC ou `null` | non | `Derniere_Panne__c` ; `null` ou absent si aucune panne |
 | `derniere_erreur_at` | string ISO 8601 UTC ou `null` | non | `Derniere_Erreur__c` ; `null` ou absent si aucune erreur |
 | `dernier_avertissement_at` | string ISO 8601 UTC ou `null` | non | `Dernier_Avertissement__c` ; `null` ou absent si aucun avertissement |
-| `mesures` | array de 97 objets | oui | 24 h au pas de 15 min, de la plus ancienne à la plus récente |
+| `mesures` | tableau de 97 objets | oui | 24 h au pas de 15 min, de la plus ancienne à la plus récente |
 
 Objet mesure :
 
@@ -96,16 +96,16 @@ Objet mesure :
 | `error_streak` | integer | oui | 0 à 1000 ; `Serie_Erreurs__c` |
 
 Une borne `Hors service` doit porter un `error_code` (`E01` à `E05`), comme
-dans le pipeline d'entraînement.
+dans la chaîne de traitement d'entraînement.
 
 Les dates `derniere_maintenance_at`, `derniere_panne_at`, `derniere_erreur_at`
-et `dernier_avertissement_at` servent à reconstruire les features temporelles
+et `dernier_avertissement_at` servent à reconstruire les variables temporelles
 de la fenêtre (`days_since_maintenance`, `hours_since_last_fault`,
 `hours_since_last_error`, `hours_since_last_warning`) : pour chaque mesure,
 l'écart avec la date correspondante est converti en jours ou en heures
 (plancher 0). Une date optionnelle absente ou `null` donne la valeur « jamais »
-du pipeline (999 h). L'API charge le modèle une seule fois au démarrage et
-n'apprend rien pendant l'appel.
+de la chaîne de traitement (999 h). L'API charge le modèle une seule fois au
+démarrage et n'apprend rien pendant l'appel.
 
 Exemple complet (97 mesures) :
 [`examples/scores-requete.json`](examples/scores-requete.json).
@@ -126,9 +126,9 @@ Objet résultat :
 | `borne_id` | string | Code de la borne |
 | `station_id` | string | Code de la station, recopié de la requête |
 | `score` | integer ou `null` | 0 à 100 ; `round(100 * p)` ; `null` si la borne a une erreur |
-| `mesure_reference_at` | string ISO 8601 UTC ou `null` | Horodatage de la dernière mesure de la fenêtre (index 96) si `score` est présent, sinon `null` |
+| `mesure_reference_at` | string ISO 8601 UTC ou `null` | Horodatage de la dernière mesure de la fenêtre (indice 96) si `score` est présent, sinon `null` |
 | `model_version` | string | Version du modèle chargé |
-| `erreurs` | array de strings | Vide si la borne est notée ; sinon codes d'erreur par borne |
+| `erreurs` | tableau de chaînes | Vide si la borne est notée ; sinon codes d'erreur par borne |
 
 Codes d'erreur par borne (réponse `200`, les autres bornes du lot sont
 notées normalement) :
@@ -172,9 +172,9 @@ dont 3 sont invalides renvoie `200` avec 17 scores et 3 entrées en erreur.
 - Le planificateur appelle l'API **toutes les 15 min** (et plus souvent en
   démo accélérée), par lot de 20 bornes maximum, avec un seul appel
   `POST /v1/scores` par lot.
-- Avant l'appel, `GET /v1/health` sans clé réveille Render ; timeout des
-  appels : **120 s** (limite Apex). En cas d'indisponibilité de Render,
-  basculer l'URL de la Named Credential `VoltCare_API_IA` vers ngrok.
+- Avant l'appel, `GET /v1/health` sans clé réveille Render ; délai maximal
+  des appels (timeout) : **120 s** (limite Apex). En cas d'indisponibilité de
+  Render, basculer l'URL de la Named Credential `VoltCare_API_IA` vers ngrok.
 - Un `200` met à jour `Borne__c.Score_Risque__c`, `Date_Score__c` et
   `Version_Modele__c` pour chaque borne notée, et fait réagir `BorneTrigger` /
   `MaintenanceService` pour un Case `Risque élevé` si `Risque_Eleve__c`
@@ -183,9 +183,10 @@ dont 3 sont invalides renvoie `200` avec 17 scores et 3 entrées en erreur.
   `Date_Score__c` ; il est journalisé dans `Integration_Log__c`
   (`Integration__c = API IA`, `Sens__c = Sortant`, `Reference__c = request_id`)
   avec le code d'erreur, et les autres bornes du lot sont traitées.
-- Un échec de lot (`400`, `401`, `413`, `503`, `500`), un timeout ou une
-  erreur réseau est journalisé de la même façon ; `IntegrationLogger.flush()`
-  est appelé après les callouts, avant les mises à jour DML.
+- Un échec de lot (`400`, `401`, `413`, `503`, `500`), un dépassement de délai
+  (timeout) ou une erreur réseau est journalisé de la même façon ;
+  `IntegrationLogger.flush()` est appelé après les appels sortants (callouts),
+  avant les mises à jour DML.
 
 ## Décisions v1
 
@@ -195,7 +196,8 @@ dont 3 sont invalides renvoie `200` avec 17 scores et 3 entrées en erreur.
 - Pour avoir 24 h de mesures avant le premier score, le simulateur publie
   24 h d'historique au démarrage (ENSA-13) avec des horodatages passés.
 - Fréquence d'appel : toutes les 15 min, plus souvent en démo accélérée.
-- Timeout : `GET /v1/health` puis `POST /v1/scores`, 120 s ; ngrok en secours.
+- Délai maximal (timeout) : `GET /v1/health` puis `POST /v1/scores`, 120 s ;
+  ngrok en secours.
 - Seuil du Case : **strictement supérieur à 70**, comme le cahier des charges
   et la formule `Risque_Eleve__c` existante ; un score de 70 ne crée pas de
   Case.
