@@ -28,7 +28,7 @@ UC04 -- stripe
 note right of UC01
   Carte Leaflet + OpenStreetMap,
   statut de chaque borne en temps réel.
-  Accessible sans compte (à valider).
+  Accessible sans compte.
 end note
 
 legend right

@@ -30,16 +30,16 @@ d'intégration et relaie les messages des bornes simulées.
 
 | ID | Cas d'utilisation | Acteur principal | Exigence | Ticket Linear |
 | --- | --- | --- | --- | --- |
-| UC-01 | Trouver une borne disponible sur la carte | Client conducteur | BF-08 (S) | aucun |
-| UC-02 | Consulter l'historique de ses recharges | Client conducteur | BF-08 (S) | aucun |
-| UC-03 | Signaler un problème sur une borne | Client conducteur | BF-08 (S) | aucun |
+| UC-01 | Trouver une borne disponible sur la carte | Client conducteur | BF-08 (S) | ENSA-41 |
+| UC-02 | Consulter l'historique de ses recharges | Client conducteur | BF-08 (S) | ENSA-42 |
+| UC-03 | Signaler un problème sur une borne | Client conducteur | BF-08 (S) | ENSA-43 |
 | UC-04 | Payer une session en mode test | Client conducteur | BF-10 (C) | aucun |
-| UC-05 | S'authentifier sur le portail | Client conducteur | BF-08 (S) | aucun |
+| UC-05 | S'authentifier sur le portail | Client conducteur | BF-08 (S) | ENSA-40 |
 | UC-06 | Consulter ses tickets | Technicien | BF-06 | ENSA-10, ENSA-11 |
 | UC-07 | Mettre à jour l'intervention | Technicien | BF-06 | ENSA-28 |
 | UC-08 | Clôturer l'intervention | Technicien | BF-06 | ENSA-28 |
 | UC-09 | Remettre la borne en Disponible | (inclus dans UC-08) | BF-06 | ENSA-28 |
-| UC-10 | Être alerté d'une panne | Technicien, responsable | BF-09 (S), critère d'acceptation | ENSA-29 |
+| UC-10 | Être alerté d'une panne | Technicien, responsable | BF-09 (S), critère d'acceptation | ENSA-29, ENSA-39 |
 | UC-11 | Consulter le résumé IA de l'historique d'une borne | Technicien | BF-11 (C) | aucun |
 | UC-12 | Consulter le tableau de bord | Responsable réseau | BF-07 | ENSA-30 |
 | UC-13 | Suivre les bornes à risque | Responsable réseau | BF-04, BF-07 | ENSA-24, ENSA-30 |
@@ -61,22 +61,24 @@ d'intégration et relaie les messages des bornes simulées.
 | UC-29 | Calculer le score de risque de chaque borne | Planificateur, service IA | BF-04 | ENSA-22, ENSA-24 |
 | UC-30 | Purger et archiver les anciennes données | Planificateur | §6 Limites | ENSA-38 |
 
-## Points à valider en équipe
+## Décisions
 
-- **Accès à la carte (UC-01)** : le cahier des charges ne dit pas si la carte
-  est publique ou réservée aux clients connectés. Le diagramme la laisse sans
-  authentification ; l'historique et le signalement demandent une connexion.
-- **Création des stations et bornes (UC-19)** : aucun acteur n'en est chargé
-  dans le cahier des charges. Placé chez l'administrateur.
-- **Réaffectation (UC-16)** : le cahier des charges dit « affecte les
-  techniciens » sans préciser s'il s'agit de la station ou du ticket. Les deux
-  sont modélisés.
-- **Alerte (UC-10)** : la notification Salesforce ou l'e-mail (ENSA-29) est
-  indispensable pour le critère d'acceptation ; Telegram (BF-09) est souhaité.
-- **Seuil du score** : « supérieur à 70 » (cahier des charges) contre
-  « ≥ 0,70 » côté modèle IA ; le diagramme garde « > 70 ».
-- **BF-08 à BF-11** n'ont pas encore de ticket Linear.
-- **UC-17** (vue des archives) est une option discutée, hors cahier des charges.
+Points que le cahier des charges laissait ouverts :
+
+- **Accès à la carte (UC-01)** : la carte est publique, sans connexion.
+  L'historique (UC-02) et le signalement (UC-03) demandent une connexion.
+- **Création des stations et bornes (UC-19)** : c'est l'administrateur qui s'en
+  charge.
+- **Réaffectation (UC-16)** : elle porte sur le ticket. Le technicien de la
+  station (UC-15) est le réglage qui sert à l'affectation automatique (UC-28).
+- **Alerte (UC-10)** : la notification Salesforce et l'e-mail (ENSA-29)
+  répondent au critère d'acceptation. Telegram (ENSA-39) s'y ajoute.
+- **Seuil du score** : un ticket est créé quand le score est strictement
+  supérieur à 70, comme dans le cahier des charges. Un score de 70 n'en crée pas.
+- **Archives (UC-17)** : vue optionnelle, hors cahier des charges, à faire après
+  les pages Lightning (ENSA-11).
+- **Portail client (BF-08)** : ENSA-40 à ENSA-43, optionnels, à faire si le temps
+  le permet. BF-10 et BF-11 (bonus) n'ont pas de ticket.
 
 ## Régénérer les images
 
