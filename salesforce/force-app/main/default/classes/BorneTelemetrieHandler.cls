@@ -373,7 +373,7 @@ public without sharing class BorneTelemetrieHandler {
         if (event.Duree_Session_Min__c == null || event.Duree_Session_Min__c <= 0) {
             return event.Horodatage__c;
         }
-        Integer seconds = Math.round(event.Duree_Session_Min__c * 60).intValue();
+        Integer seconds = Math.round(event.Duree_Session_Min__c * 60);
         return event.Horodatage__c.addSeconds(-seconds);
     }
 
