@@ -124,13 +124,35 @@ Events apply in `Horodatage__c` order. A bad event is skipped and writes an
 `Integration_Log__c` row through `IntegrationLogger` (tab "Journaux
 d'intégration", list view "Erreurs des 7 derniers jours"); the rest of the
 batch still goes through. The Case for a fault (ENSA-25) isn't created here:
-a Flow on `Borne__c` can react to the status change.
+`BorneTrigger` reacts to the status change (see Maintenance Cases below).
 
 To try it by hand after a deploy:
 
 ```bash
 sf apex run --file scripts/apex/telemetrie-exemple.apex
 ```
+
+## Maintenance Cases (ENSA-25 to ENSA-28)
+
+`triggers/BorneTrigger` and `triggers/CaseTrigger` call
+`classes/MaintenanceService`:
+
+| When | What happens |
+| --- | --- |
+| A borne goes `Hors service` | A Case of type `Panne` with the borne, its error code and its score |
+| A borne gets a new score and `Risque_Eleve__c` becomes true (score > 70) | A Case of type `Risque élevé` |
+| The borne already has an open Case, whatever its type | Nothing: one open Case per borne |
+| A Case linked to a borne closes | The borne goes back to `Disponible`, its error code is cleared and `Derniere_Maintenance__c` takes the close date, unless it has another open Case |
+
+The Case goes to the station's technician (`Station__c.Technicien__c`), or to
+the **VoltCare Maintenance** queue when the station has none or the user is
+inactive. After the first deploy, add the network manager to the queue in
+Setup > Queues > VoltCare Maintenance, so they see those Cases. A failure
+never blocks the save: it writes an `Integration_Log__c` row with integration
+`Maintenance` and direction `Interne`.
+
+The threshold is written only in the `Risque_Eleve__c` formula. To change it
+(for example to 70 or more), edit that formula; the code reads it back.
 
 ## Secrets
 

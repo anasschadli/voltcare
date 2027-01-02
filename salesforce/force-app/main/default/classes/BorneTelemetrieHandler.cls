@@ -3,8 +3,8 @@
  *
  * One event type, four kinds of message, chosen by Type__c:
  * - STATUT: sets Borne__c.Statut__c and Code_Erreur__c. Hors service also moves
- *   Derniere_Panne__c. The Case for a fault (ENSA-25) is not created here: a
- *   record-triggered Flow on Borne__c can react to the status change.
+ *   Derniere_Panne__c. The Case for a fault (ENSA-25) is not created here:
+ *   BorneTrigger and MaintenanceService react to the status change.
  * - MESURE: inserts one Mesure_Borne__c. A Message_Id__c already stored or
  *   already seen in the batch is skipped, so a duplicate MQTT message (QoS 1)
  *   never makes a second row. Also updates the error code and the last fault,

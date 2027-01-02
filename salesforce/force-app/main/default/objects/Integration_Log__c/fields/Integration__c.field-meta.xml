@@ -23,6 +23,11 @@
                 <default>false</default>
                 <label>Telegram</label>
             </value>
+            <value>
+                <fullName>Maintenance</fullName>
+                <default>false</default>
+                <label>Maintenance</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

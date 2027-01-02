@@ -93,4 +93,18 @@ private class IntegrationLoggerTest {
         System.assertEquals('abc', IntegrationLogger.cut('abc', 5));
         System.assertEquals('abcde', IntegrationLogger.cut('abcdefgh', 5));
     }
+
+    @IsTest
+    static void anInternalFailureIsSavedAsInterne() {
+        Integer saved = IntegrationLogger.save(
+            new List<Integration_Log__c>{
+                IntegrationLogger.interne(IntegrationLogger.INTEGRATION_MAINTENANCE, 'ECHEC_CASE', null, null, 'test')
+            }
+        );
+
+        System.assertEquals(1, saved);
+        Integration_Log__c log = [SELECT Sens__c, Integration__c FROM Integration_Log__c];
+        System.assertEquals('Interne', log.Sens__c);
+        System.assertEquals('Maintenance', log.Integration__c);
+    }
 }
