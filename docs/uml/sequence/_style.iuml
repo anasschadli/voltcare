@@ -1,0 +1,17 @@
+' Style commun aux diagrammes de séquence VoltCare
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam sequence {
+  ArrowColor #555555
+  LifeLineBorderColor #1F4E79
+  ParticipantBorderColor #1F4E79
+  ParticipantBackgroundColor #F2F8FD
+  ParticipantFontStyle bold
+  ActorBorderColor #1F4E79
+  ActorBackgroundColor #DDEBF7
+  GroupBorderColor #1F4E79
+  GroupBackgroundColor #F2F8FD
+}
+skinparam NoteBackgroundColor #FFF9E6
+skinparam NoteBorderColor #C9A227
