@@ -13,8 +13,8 @@ private class MaintenanceServiceTest {
             Code_Station__c = 'ST-RABAT-01',
             Secteur__c = 'Rabat Agdal'
         );
-        insert new List<Station__c>{ withTech, withoutTech };
-        insert new List<Borne__c>{ newBorne('BORNE-001', withTech.Id), newBorne('BORNE-002', withoutTech.Id) };
+        insert as system new List<Station__c>{ withTech, withoutTech };
+        insert as system new List<Borne__c>{ newBorne('BORNE-001', withTech.Id), newBorne('BORNE-002', withoutTech.Id) };
     }
 
     private static Borne__c newBorne(String code, Id stationId) {
@@ -35,6 +35,7 @@ private class MaintenanceServiceTest {
             SELECT Id, Statut__c, Code_Erreur__c, Score_Risque__c, Derniere_Maintenance__c
             FROM Borne__c
             WHERE Code_Borne__c = :code
+            WITH SYSTEM_MODE
         ];
     }
 
@@ -43,6 +44,7 @@ private class MaintenanceServiceTest {
             SELECT Id, Type, Subject, Description, OwnerId, Code_Erreur__c, IsClosed
             FROM Case
             WHERE Borne__r.Code_Borne__c = :code
+            WITH SYSTEM_MODE
             ORDER BY CreatedDate, Id
         ];
     }
@@ -51,18 +53,18 @@ private class MaintenanceServiceTest {
         Borne__c b = borne(code);
         b.Statut__c = 'Hors service';
         b.Code_Erreur__c = errorCode;
-        update b;
+        update as system b;
     }
 
     private static void score(String code, Decimal value) {
         Borne__c b = borne(code);
         b.Score_Risque__c = value;
-        update b;
+        update as system b;
     }
 
     private static void close(Case ticket) {
         ticket.Status = 'Closed';
-        update ticket;
+        update as system ticket;
     }
 
     // ---- ENSA-25: creation ----
@@ -79,7 +81,7 @@ private class MaintenanceServiceTest {
         System.assertEquals('E02', cases[0].Code_Erreur__c);
         System.assert(cases[0].Subject.contains('BORNE-001'), cases[0].Subject);
         System.assert(cases[0].Description.contains('ST-MARRAKECH-01'), cases[0].Description);
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -101,17 +103,17 @@ private class MaintenanceServiceTest {
         score('BORNE-002', 12);
         Test.stopTest();
 
-        System.assertEquals(0, [SELECT COUNT() FROM Case]);
+        System.assertEquals(0, [SELECT COUNT() FROM Case WITH SYSTEM_MODE]);
     }
 
     @IsTest
     static void aBorneInsertedOutOfServiceOpensACase() {
-        Station__c station = [SELECT Id FROM Station__c WHERE Code_Station__c = 'ST-RABAT-01'];
+        Station__c station = [SELECT Id FROM Station__c WHERE Code_Station__c = 'ST-RABAT-01' WITH SYSTEM_MODE];
         Borne__c b = newBorne('BORNE-003', station.Id);
         b.Statut__c = 'Hors service';
 
         Test.startTest();
-        insert b;
+        insert as system b;
         Test.stopTest();
 
         System.assertEquals(1, casesOf('BORNE-003').size());
@@ -124,7 +126,7 @@ private class MaintenanceServiceTest {
         b.Score_Risque__c = 95;
 
         Test.startTest();
-        update b;
+        update as system b;
         Test.stopTest();
 
         List<Case> cases = casesOf('BORNE-001');
@@ -162,7 +164,7 @@ private class MaintenanceServiceTest {
 
         Test.startTest();
         ticket.OwnerId = UserInfo.getUserId();
-        update ticket;
+        update as system ticket;
         Test.stopTest();
 
         System.assertEquals(UserInfo.getUserId(), casesOf('BORNE-002')[0].OwnerId);
@@ -176,7 +178,7 @@ private class MaintenanceServiceTest {
         fault('BORNE-001', 'E01');
         Borne__c b = borne('BORNE-001');
         b.Statut__c = 'En charge';
-        update b;
+        update as system b;
         fault('BORNE-001', 'E03');
         Test.stopTest();
 
@@ -218,7 +220,7 @@ private class MaintenanceServiceTest {
         EventBus.publish(events);
         Test.stopTest();
 
-        System.assertEquals(2, [SELECT COUNT() FROM Case]);
+        System.assertEquals(2, [SELECT COUNT() FROM Case WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -251,14 +253,14 @@ private class MaintenanceServiceTest {
         System.assertEquals('Disponible', b.Statut__c);
         System.assertEquals(null, b.Code_Erreur__c);
         System.assert(b.Derniere_Maintenance__c > before, 'The last maintenance date moves to the close date');
-        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c]);
+        System.assertEquals(0, [SELECT COUNT() FROM Integration_Log__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
     static void aBorneWithAnotherOpenCaseStaysAsItIs() {
         fault('BORNE-001', 'E02');
         Borne__c b = borne('BORNE-001');
-        insert new Case(Subject = 'Signalement client', Type = 'Signalement client', Borne__c = b.Id);
+        insert as system new Case(Subject = 'Signalement client', Type = 'Signalement client', Borne__c = b.Id);
 
         Test.startTest();
         close(casesOf('BORNE-001')[0]);
@@ -274,7 +276,7 @@ private class MaintenanceServiceTest {
 
         Test.startTest();
         ticket.Status = 'Working';
-        update ticket;
+        update as system ticket;
         Test.stopTest();
 
         System.assertEquals('Hors service', borne('BORNE-001').Statut__c);
@@ -283,13 +285,13 @@ private class MaintenanceServiceTest {
     @IsTest
     static void aCaseWithoutBorneClosesNormally() {
         Case ticket = new Case(Subject = 'Sans borne', Type = 'Signalement client');
-        insert ticket;
+        insert as system ticket;
 
         Test.startTest();
         close(ticket);
         Test.stopTest();
 
-        System.assert([SELECT IsClosed FROM Case WHERE Id = :ticket.Id].IsClosed);
+        System.assert([SELECT IsClosed FROM Case WHERE Id = :ticket.Id WITH SYSTEM_MODE].IsClosed);
     }
 
     // ---- Helpers ----
@@ -310,6 +312,7 @@ private class MaintenanceServiceTest {
                 Station__r.Technicien__r.IsActive
             FROM Borne__c
             WHERE Code_Borne__c = 'BORNE-002'
+            WITH SYSTEM_MODE
         ];
         b.Code_Erreur__c = 'E04';
         b.Score_Risque__c = 77;

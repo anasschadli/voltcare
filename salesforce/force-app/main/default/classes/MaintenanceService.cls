@@ -60,7 +60,7 @@ public without sharing class MaintenanceService {
         ids.addAll(scoreChange);
 
         Set<Id> withOpenCase = new Set<Id>();
-        for (Case open : [SELECT Borne__c FROM Case WHERE IsClosed = FALSE AND Borne__c IN :ids]) {
+        for (Case open : [SELECT Borne__c FROM Case WHERE IsClosed = FALSE AND Borne__c IN :ids WITH SYSTEM_MODE]) {
             withOpenCase.add(open.Borne__c);
         }
 
@@ -80,6 +80,7 @@ public without sharing class MaintenanceService {
                 Station__r.Technicien__r.IsActive
             FROM Borne__c
             WHERE Id IN :ids
+            WITH SYSTEM_MODE
         ]) {
             if (withOpenCase.contains(borne.Id)) {
                 continue; // ENSA-27
@@ -101,7 +102,7 @@ public without sharing class MaintenanceService {
         if (cases.isEmpty()) {
             return;
         }
-        List<Database.SaveResult> results = Database.insert(cases, false);
+        List<Database.SaveResult> results = Database.insert(cases, false, AccessLevel.SYSTEM_MODE);
         for (Integer i = 0; i < results.size(); i++) {
             if (!results[i].isSuccess()) {
                 log(CODE_ECHEC_CASE, cases[i].Borne__c, describe(results[i].getErrors()));
@@ -174,6 +175,7 @@ public without sharing class MaintenanceService {
                 SELECT Id
                 FROM Group
                 WHERE Type = 'Queue' AND DeveloperName = :QUEUE_MAINTENANCE
+                WITH SYSTEM_MODE
                 LIMIT 1
             ];
             if (!queues.isEmpty()) {
@@ -217,6 +219,7 @@ public without sharing class MaintenanceService {
             SELECT Borne__c
             FROM Case
             WHERE IsClosed = FALSE AND Borne__c IN :closedAtByBorne.keySet() AND Id NOT IN :closedCaseIds
+            WITH SYSTEM_MODE
         ]) {
             stillOpen.add(other.Borne__c);
         }
@@ -238,7 +241,7 @@ public without sharing class MaintenanceService {
         if (updates.isEmpty()) {
             return;
         }
-        List<Database.SaveResult> results = Database.update(updates, false);
+        List<Database.SaveResult> results = Database.update(updates, false, AccessLevel.SYSTEM_MODE);
         for (Integer i = 0; i < results.size(); i++) {
             if (!results[i].isSuccess()) {
                 log(CODE_ECHEC_CLOTURE, updates[i].Id, describe(results[i].getErrors()));
