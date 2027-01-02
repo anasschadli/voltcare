@@ -109,6 +109,29 @@ always gives everyone access to them. The gateway user should have the
 Salesforce Integration license and the "Minimum Access - API Only
 Integrations" profile, so it can't log in to the UI.
 
+## Telemetry trigger (ENSA-18, ENSA-19)
+
+`triggers/BorneTelemetrieTrigger` hands every `Borne_Telemetrie__e` batch to
+`classes/BorneTelemetrieHandler`:
+
+| `Type__c` | What happens |
+| --- | --- |
+| `STATUT` | Sets the borne's status and error code; `Hors service` moves `Derniere_Panne__c` |
+| `MESURE` | Adds one `Mesure_Borne__c` (a `Message_Id__c` seen before is skipped); moves the error, warning and fault dates |
+| `SESSION_DEBUT`, `SESSION_FIN` | Upsert of `Session_Recharge__c` on `Session_Id__c`; a new session adds 1 to `Nb_Sessions_Total__c` |
+
+Events apply in `Horodatage__c` order. A bad event is skipped and writes an
+`Integration_Log__c` row through `IntegrationLogger` (tab "Journaux
+d'intégration", list view "Erreurs des 7 derniers jours"); the rest of the
+batch still goes through. The Case for a fault (ENSA-25) isn't created here:
+a Flow on `Borne__c` can react to the status change.
+
+To try it by hand after a deploy:
+
+```bash
+sf apex run --file scripts/apex/telemetrie-exemple.apex
+```
+
 ## Secrets
 
 No keys or tokens in this folder. Calls to the AI API and to Telegram go
