@@ -1,0 +1,42 @@
+@startuml mesures-sessions
+!include _style.iuml
+title Mesures et sessions par lots (BF-02, BF-03)
+
+autonumber
+
+participant "Borne simulée\n(Python + OCPP)" as Borne
+participant "Broker MQTT\nMosquitto" as Broker
+participant "Passerelle\nMQTT → Salesforce" as GW
+participant "Salesforce\nBorne_Telemetrie~__e" as SF
+participant "BorneTelemetrieHandler" as Handler
+
+loop toutes les 15 min (accéléré en démo)
+  Borne -> Broker : PUBLISH QoS 1\n.../mesures\n{status, ..., error_code, error_streak}
+  Broker -> GW : PUBLISH
+  activate GW
+  GW -> GW : ajoute au tampon\nType~__c = MESURE
+  deactivate GW
+end
+
+Borne -> Broker : PUBLISH QoS 1 .../sessions\n{event: start | end, session_id, ...}
+Broker -> GW : PUBLISH
+activate GW
+GW -> GW : ajoute au tampon\nType~__c = SESSION_DEBUT ou SESSION_FIN
+deactivate GW
+
+alt toutes les 60 s ou 200 événements en attente
+  GW -> SF : POST /services/data/v62.0/composite/sobjects\nlot de MESURE / SESSION_DEBUT / SESSION_FIN
+  activate SF
+  SF -> SF : Platform Event publié\nPublishAfterCommit
+  SF -> Handler : after insert
+  deactivate SF
+  activate Handler
+  Handler -> Handler : ordre Horodatage~__c\nMESURE → Mesure_Borne~__c (dédup Message_Id~__c)\nSESSION → upsert Session_Recharge~__c
+  deactivate Handler
+else un statut arrive
+  note over GW
+    flush immédiat avec le statut
+    (voir statut-panne.puml)
+  end note
+end
+@enduml
