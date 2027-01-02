@@ -7,7 +7,7 @@ autonumber
 participant "Borne simulée\n(Python + OCPP)" as Borne
 participant "Broker MQTT\nMosquitto" as Broker
 participant "Passerelle\nMQTT → Salesforce" as GW
-participant "Salesforce\nBorne_Telemetrie__e" as SF
+participant "Salesforce\nBorne_Telemetrie~__e" as SF
 participant "BorneTrigger /\nMaintenanceService" as Trigger
 participant "Technicien" as Tech
 
@@ -17,7 +17,7 @@ Broker --> Broker : conserve le dernier statut retained
 Broker -> GW : PUBLISH (abonnement QoS 1\nvoltcare/v1/stations/+/bornes/+/#)
 deactivate Broker
 activate GW
-GW -> GW : JSON → événement\nType__c = STATUT
+GW -> GW : JSON → événement\nType~__c = STATUT
 GW -> SF : POST /services/data/v62.0/composite/sobjects\nOAuth 2.0 (jeton en cache), allOrNone = false\nlot = statut + mesures et sessions en attente
 deactivate GW
 activate SF
@@ -25,7 +25,7 @@ SF -> SF : Platform Event publié\nPublishAfterCommit
 SF -> Trigger : after insert\nBorneTelemetrieHandler
 deactivate SF
 activate Trigger
-Trigger -> Trigger : Borne__c.Statut__c = Hors service\nCode_Erreur__c = E01\nDerniere_Panne__c = timestamp
+Trigger -> Trigger : Borne~__c.Statut~__c = Hors service\nCode_Erreur~__c = E01\nDerniere_Panne~__c = timestamp
 Trigger -> Trigger : BorneTrigger → MaintenanceService\nCase Panne si aucun Case ouvert\naffecté au technicien de la station
 Trigger --> Tech : notification Salesforce\n(Telegram / e-mail en complément)
 deactivate Trigger
