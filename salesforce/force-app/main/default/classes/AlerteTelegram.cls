@@ -9,16 +9,14 @@
  * Only active users with a User.Telegram_Chat_Id__c get a message, and a chat
  * id shared by several of them gets one.
  *
- * The bot token is part of the Bot API URL, so it lives in the URL of the
- * VoltCare_Telegram Named Credential, created in Setup and never in the repo.
+ * People save their own chat id on the "Alertes Telegram" page: see
+ * ConnexionTelegram. The calls go through TelegramApi.
  *
  * A failure never blocks the Case: it is written to Integration_Log__c
  * (integration "Telegram"), without the token.
  */
 public without sharing class AlerteTelegram implements Queueable, Database.AllowsCallouts {
-    public static final String ENDPOINT = 'callout:VoltCare_Telegram/sendMessage';
     public static final String PERMISSION_RESPONSABLE = 'VoltCare_Responsable_Reseau';
-    public static final Integer TIMEOUT_MS = 10000;
 
     public static final String CODE_ECHEC_ENVOI = 'ECHEC_ENVOI';
     public static final String CODE_ECHEC_ALERTE = 'ECHEC_ALERTE';
@@ -158,23 +156,9 @@ public without sharing class AlerteTelegram implements Queueable, Database.Allow
 
     private static void envoyer(Case ticket, String chatId) {
         try {
-            HttpRequest request = new HttpRequest();
-            request.setEndpoint(ENDPOINT);
-            request.setMethod('POST');
-            request.setHeader('Content-Type', 'application/json; charset=UTF-8');
-            request.setTimeout(TIMEOUT_MS);
-            request.setBody(JSON.serialize(new Map<String, Object>{ 'chat_id' => chatId, 'text' => message(ticket) }));
-            HttpResponse response = new Http().send(request);
-            if (response.getStatusCode() != 200) {
-                log(
-                    CODE_ECHEC_ENVOI,
-                    ticket.CaseNumber,
-                    ticket.Borne__c,
-                    'Telegram a répondu ' + response.getStatusCode() + ' : ' + response.getBody()
-                );
-            }
-        } catch (Exception e) {
-            log(CODE_ECHEC_ENVOI, ticket.CaseNumber, ticket.Borne__c, 'Appel à Telegram en échec : ' + e.getMessage());
+            TelegramApi.envoyerMessage(chatId, message(ticket));
+        } catch (TelegramApi.TelegramException e) {
+            log(CODE_ECHEC_ENVOI, ticket.CaseNumber, ticket.Borne__c, e.getMessage());
         }
     }
 
@@ -204,14 +188,8 @@ public without sharing class AlerteTelegram implements Queueable, Database.Allow
                 code,
                 reference,
                 borneId,
-                sansJeton(message)
+                message
             )
         );
-    }
-
-    /** An error can quote the URL, which holds the bot token. */
-    @TestVisible
-    private static String sansJeton(String value) {
-        return value == null ? null : value.replaceAll('bot[0-9]+(:|%3A)[A-Za-z0-9_-]+', 'bot***');
     }
 }

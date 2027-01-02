@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>ConnexionTelegram</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Administrateur (paramétrage) : accès complet aux objets et champs VoltCare, journal d'intégration compris. À ajouter au profil System Administrator, car un déploiement ne donne l'accès aux nouveaux champs à aucun profil.</description>
     <fieldPermissions>
         <editable>true</editable>
@@ -167,6 +171,10 @@
         <object>Station__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
+    <tabSettings>
+        <tab>Alertes_Telegram</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
     <tabSettings>
         <tab>Integration_Log__c</tab>
         <visibility>Visible</visibility>

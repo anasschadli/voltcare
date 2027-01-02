@@ -1,0 +1,65 @@
+<template>
+    <template lwc:if={visible}>
+        <lightning-card title="Alertes Telegram" icon-name="utility:notification">
+            <div class="slds-p-horizontal_medium slds-is-relative">
+                <template lwc:if={enCours}>
+                    <lightning-spinner alternative-text="Chargement" size="small"></lightning-spinner>
+                </template>
+
+                <template lwc:if={aConnecter}>
+                    <p class="slds-m-bottom_medium">
+                        Recevez un message sur Telegram dès qu'une borne dont vous vous occupez tombe en panne.
+                    </p>
+                    <template lwc:if={lien}>
+                        <ol class="slds-list_ordered slds-m-bottom_medium">
+                            <li>Ouvrez Telegram et appuyez sur « Démarrer » dans la conversation avec @{bot}.</li>
+                            <li>Revenez ici et cliquez sur « Vérifier ».</li>
+                        </ol>
+                        <a
+                            class="slds-button slds-button_brand"
+                            href={lien}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >Ouvrir Telegram</a
+                        >
+                        <lightning-button
+                            class="slds-m-left_x-small"
+                            label="Vérifier"
+                            onclick={handleVerifier}
+                            disabled={verifierInactif}
+                        ></lightning-button>
+                    </template>
+                    <template lwc:else>
+                        <lightning-button
+                            label="Réessayer"
+                            onclick={handleRecharger}
+                            disabled={enCours}
+                        ></lightning-button>
+                    </template>
+                </template>
+
+                <template lwc:if={connecte}>
+                    <p class="slds-m-bottom_medium">
+                        <strong>Connecté.</strong> Vous recevez les alertes de panne sur Telegram.
+                    </p>
+                    <lightning-button
+                        label="Envoyer un message de test"
+                        onclick={handleTest}
+                        disabled={enCours}
+                    ></lightning-button>
+                    <lightning-button
+                        class="slds-m-left_x-small"
+                        label="Se déconnecter"
+                        onclick={handleDeconnecter}
+                        disabled={enCours}
+                    ></lightning-button>
+                </template>
+
+                <div aria-live="polite">
+                    <p lwc:if={erreur} class="slds-text-color_error slds-m-top_medium">{erreur}</p>
+                    <p lwc:if={succes} class="slds-text-color_success slds-m-top_medium">{succes}</p>
+                </div>
+            </div>
+        </lightning-card>
+    </template>
+</template>

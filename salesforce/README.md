@@ -165,16 +165,27 @@ row with integration `Telegram`; the Case is kept.
 Setup, once per org:
 
 1. In Telegram, create a bot with @BotFather and keep its token private.
-2. In Setup > Named Credentials, create one named `VoltCare_Telegram`, without
-   authentication, whose URL is `https://api.telegram.org/bot<token>`.
+2. In Setup > Named Credentials, open the arrow next to New and pick
+   **New Legacy** (the plain New form asks for an External Credential):
+   - Label and Name: `VoltCare_Telegram`
+   - URL: `https://api.telegram.org/bot<token>`, with no `/` at the end
+   - Identity Type: Anonymous; Authentication Protocol: No Authentication
+   - Generate Authorization Header: unchecked
+
    Telegram wants the token in the URL, so don't retrieve this Named
    Credential into the repo.
-3. Each person writes to the bot once, then an admin fills in their chat id:
 
-   ```bash
-   sf data update record --sobject User --where "Username='tech@example.com'" \
-     --values "Telegram_Chat_Id__c=123456789"
-   ```
+Then each person connects their own account, once, on the **Alertes Telegram**
+page (App Launcher): open the bot, press Start, come back and click Vérifier.
+The link carries a one-time code, which is how we know who wrote to the bot.
+Telegram keeps unread messages for 24 hours, so verify the same day. The same
+page sends a test message and disconnects.
+
+The `alertesTelegram` component can also go on a home or app page, with the
+option to hide it once the user is connected.
+
+Don't set a webhook on the bot: Telegram then refuses `getUpdates`, which the
+page needs.
 
 ## Hourly archive and purge (ENSA-38)
 
